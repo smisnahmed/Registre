@@ -785,24 +785,26 @@ function pSched(p){const ts=pTasks(p),by=new Map(ts.map(t=>[t.id,t])),kids=new M
  const leaf=t=>!kids.has(t.id),td=today();
  const C=pCal(p,ts.flatMap(t=>[t.ps,t.pnb,t.as]).concat([td]));const T0=C.idx(td),P0=C.idx((p.proj||{}).start||C.o);
  const R=new Map();ts.forEach(t=>R.set(t.id,{t,leaf:leaf(t),D:t.done&&t.as&&doneDay(t)?0:(t.pd===''||t.pd==null?1:Math.max(0,+t.pd||0)),pct:t.done?100:Math.min(100,Math.max(0,+t.pct||0)),preds:[],succ:[]}));
- for(const r of R.values()){if(!r.leaf)continue;for(const d of r.t.deps||[]){const q=R.get(d.id);if(q&&q.leaf&&d.id!==r.t.id){const l={r:q,ty:d.ty||'FS',lag:+d.lag||0};r.preds.push(l);q.succ.push({r,ty:l.ty,lag:l.lag})}}}
+ const leafsOf=id=>{const r=R.get(id);if(!r)return[];if(r.leaf)return[r];return(kids.get(id)||[]).flatMap(k=>leafsOf(k.id))};
+ const ancDeps=t=>{const out=[...(t.deps||[])];let p=t.par&&by.get(t.par);while(p){out.push(...(p.deps||[]));p=p.par&&by.get(p.par)}return out};
+ for(const r of R.values()){if(!r.leaf)continue;const mine=new Set([r.t.id]);for(const d of ancDeps(r.t)){for(const q of leafsOf(d.id)){if(mine.has(q.t.id)||r.preds.some(l=>l.r===q))continue;const l={r:q,ty:d.ty||'FS',lag:+d.lag||0};r.preds.push(l);q.succ.push({r,ty:l.ty,lag:l.lag})}}}
  /* ordre topologique (Kahn) ; les tâches prises dans une boucle sont ignorées pour les liens */
  const L0=[...R.values()].filter(r=>r.leaf),indeg=new Map(L0.map(r=>[r,r.preds.length])),q=L0.filter(r=>!r.preds.length),ord=[];while(q.length){const r=q.shift();ord.push(r);for(const s of r.succ){indeg.set(s.r,indeg.get(s.r)-1);if(!indeg.get(s.r))q.push(s.r)}}
- L0.forEach(r=>{if(!ord.includes(r)){r.preds=[];r.loop=1;ord.push(r)}});
+ L0.forEach(r=>{if(!ord.includes(r)){r.preds=[];r.loop=1;ord.push(r)}});L0.forEach(r=>{r.succ=r.succ.filter(s=>!s.r.loop)});
  for(const r of ord){const t=r.t;let es=P0;if(t.ps)es=Math.max(es,C.idx(t.ps));if(t.pnb)es=Math.max(es,C.idx(t.pnb));
   for(const l of r.preds){const a=l.r;es=Math.max(es,l.ty==='SS'?a.ES+l.lag:l.ty==='FF'?a.E+l.lag-r.D:a.E+l.lag)}
-  if(t.done&&!t.as&&doneDay(t)){r.E=C.idx(doneDay(t))+1;r.ES=Math.max(0,r.E-r.D);r.act=1}
+  if(t.done&&!t.as&&doneDay(t)){r.E=C.idx(doneDay(t))+1;r.ES=Math.max(0,r.E-r.D);r.D=r.E-r.ES;r.act=1}
   else if(t.done&&t.as){r.ES=C.idx(t.as);const f=doneDay(t)||t.af||t.as;r.E=Math.max(r.ES,C.idx(f)+1);r.D=r.E-r.ES;r.act=1}
   else if(t.as&&r.pct>0){r.ES=C.idx(t.as);r.E=Math.max(r.ES+r.D,r.pct<100?T0+Math.ceil(r.D*(100-r.pct)/100):0);r.act=1}
-  else{if(!t.done&&es<T0&&r.D>0)es=T0;r.ES=es;r.E=es+r.D}}
+  else{if(!t.done&&es<T0)es=T0;r.ES=es;r.E=es+r.D}}
  const end=Math.max(P0,...ord.map(r=>r.E));
- for(const r of ord.slice().reverse()){let le=end;for(const s of r.succ){const b=s.r;le=Math.min(le,s.ty==='SS'?b.LS-s.lag+r.D:s.ty==='FF'?b.LE-s.lag:b.LS-s.lag)}r.LE=le;r.LS=le-r.D;r.TF=r.LS-r.ES;
+ for(const r of ord.slice().reverse()){let le=end;for(const s of r.succ){const b=s.r;le=Math.min(le,s.ty==='SS'?(b.LS??end)-s.lag+r.D:s.ty==='FF'?(b.LE??end)-s.lag:(b.LS??end)-s.lag)}r.LE=le;r.LS=le-r.D;r.TF=r.LS-r.ES;
   let ff=r.succ.length?Infinity:end-r.E;for(const s of r.succ){const b=s.r;ff=Math.min(ff,s.ty==='SS'?b.ES-s.lag-r.ES:s.ty==='FF'?b.E-s.lag-r.E:b.ES-s.lag-r.E)}r.FF=Math.max(0,ff);r.crit=!r.t.done&&r.TF<=0}
  /* récapitulatives */
  const sum=r=>{if(r.leaf)return r;const ch=(kids.get(r.t.id)||[]).map(k=>sum(R.get(k.id)));r.ES=Math.min(...ch.map(c=>c.ES));r.E=Math.max(...ch.map(c=>c.E));r.D=r.E-r.ES;const w=ch.reduce((s,c)=>s+Math.max(1,c.Dw||c.D),0);r.Dw=w;r.pct=Math.round(ch.reduce((s,c)=>s+Math.max(1,c.Dw||c.D)*c.pct,0)/(w||1));r.TF=Math.min(...ch.map(c=>c.TF));r.crit=false;return r};
  const roots=ts.filter(t=>!t.par||!by.has(t.par)).sort((a,b)=>(a.c||0)-(b.c||0));const rows=[];
  const walk=(t,lv)=>{const r=R.get(t.id);sum(r);r.lv=lv;rows.push(r);(kids.get(t.id)||[]).sort((a,b)=>(a.c||0)-(b.c||0)).forEach(k=>walk(k,lv+1))};roots.forEach(t=>walk(t,0));
- rows.forEach(r=>{r.s=C.at(r.ES);r.f=r.D>0?C.at(r.E-1):r.s;if(r.t.bl){r.bs=r.t.bl.s;r.bf=r.t.bl.f;r.var=C.idx(r.f)-C.idx(r.bf)}});
+ rows.forEach(r=>{r.s=r.leaf&&r.D===0&&r.preds.length&&r.ES>P0?C.at(r.ES-1):C.at(r.ES);r.f=r.D>0?C.at(r.E-1):r.s;if(r.t.bl){r.bs=r.t.bl.s;r.bf=r.t.bl.f;r.var=C.idx(r.f)-C.idx(r.bf)}});
  const lv=rows.filter(r=>r.leaf),W=lv.reduce((s,r)=>s+Math.max(1,r.D),0)||1,prog=lv.reduce((s,r)=>s+Math.max(1,r.D)*r.pct,0)/W;
  const frac=(a,b)=>b<=a?(T0>=a?1:0):Math.min(1,Math.max(0,(T0-a)/(b-a)));
  const planned=lv.reduce((s,r)=>s+Math.max(1,r.D)*100*(r.t.bl?frac(C.idx(r.t.bl.s),C.idx(r.t.bl.f)+1):frac(r.ES,r.E)),0)/W;
@@ -815,7 +817,7 @@ const wdTxt=n=>n+' j';
 function vPlan(p){const sc=pSched(p),v=S.pv||'gantt',rows=sc.rows,P=p.proj||{};
  const dl=p.dl?sc.C.idx(p.dl)-sc.C.idx(sc.endD):null;
  const k=(l,b,s,c)=>`<div class="kpi"><span>${l}</span><b class="${c||''}">${b}</b>${s?`<small class="mu">${s}</small>`:''}</div>`;
- let h=`<div class="kpis pk">${k('Fin prévue',esc(FS.format(pd(sc.endD))+' '+sc.endD.slice(0,4)),dl!=null?(dl>=0?'marge '+dl+' j avant la date limite':'dépasse la date limite de '+(-dl)+' j'):'début '+FS.format(pd(sc.start)),dl!=null&&dl<0?'red':'')}${k('Avancement',Math.round(sc.prog)+' %','prévu à ce jour : '+Math.round(sc.planned)+' %',sc.prog+5<sc.planned?'red':'')}${k('Écart / référence',sc.varEnd==null?'—':(sc.varEnd>0?'+':'')+sc.varEnd+' j',sc.varEnd==null?'pas encore figée':sc.varEnd>0?'retard sur la fin':'',sc.varEnd>0?'red':'')}</div>`;
+ let h=`<div class="kpis pk">${k('Fin prévue',esc(FS.format(pd(sc.endD))+' '+sc.endD.slice(0,4)),dl!=null?(dl>=0?'marge '+dl+' j avant la date limite':'dépasse la date limite de '+(-dl)+' j'):'début '+FS.format(pd(sc.start)),dl!=null&&dl<0?'red':'')}${k('Avancement',Math.round(sc.prog)+' %','prévu à ce jour : '+Math.round(sc.planned)+' %'+(rows.some(r=>r.t.bl)?'':' (fige une référence pour suivre le retard)'),sc.prog+5<sc.planned?'red':'')}${k('Écart / référence',sc.varEnd==null?'—':(sc.varEnd>0?'+':'')+sc.varEnd+' j',sc.varEnd==null?'pas encore figée':sc.varEnd>0?'retard sur la fin':'',sc.varEnd>0?'red':'')}</div>`;
  h+=`<div class="acts"><button class="btn sm" data-a="newIn" data-id="task">+ Tâche</button><button class="btn sm ghost" data-a="plBase">${rows.some(r=>r.t.bl)?'Refiger la référence':'Figer la référence'}</button><button class="btn sm ghost" data-a="plCsv">Exporter (.csv)</button></div>`;
  h+=`<div class="seg pvs">${[['gantt','Gantt'],['pert','PERT'],['liste','Liste']].map(([a,l])=>`<button class="${v===a?'on':''}" data-a="pv" data-id="${a}">${l}</button>`).join('')}</div>`;
  if(sc.loops)h+=`<p class="hint red">Une boucle de dépendances a été ignorée : vérifie les liens.</p>`;
@@ -862,11 +864,11 @@ function plCsv(p){const sc=pSched(p),q=v=>'"'+String(v??'').replace(/"/g,'""')+'
  saveFile('planning-'+(p.t||'projet').replace(/[^\w\- ]+/g,'').slice(0,40)+'.csv','\ufeff'+l.join('\n'))}
 async function plBase(p){const sc=pSched(p),list=sc.rows.filter(r=>r.leaf).map(r=>({...clone(r.t),bl:{s:r.s,f:r.f,d:r.D}}));const pp=clone(p);pp.proj={...(pp.proj||{}),blAt:today()};list.push(pp);await bulk(list);toast('Référence figée pour '+(list.length-1)+' tâche'+(list.length>2?'s':''))}
 /* champs de planning dans la fiche tâche */
-function planF(it){const p=get(it.dos)||(it.par&&get(it.par)&&get(get(it.par).dos));const on=isProj(p);
- const others=on?pTasks(p).filter(t=>t.id!==it.id&&!descendants(it.id).has(t.id)&&!L('task').some(k=>k.par===t.id)).sort(byT):[];
+function planF(it){const p=get(it.dos)||(it.par&&get(it.par)&&get(get(it.par).dos));const on=isProj(p),isPar=!!it.id&&L('task').some(k=>k.par===it.id);
+ const others=on?pTasks(p).filter(t=>t.id!==it.id&&!descendants(it.id).has(t.id)&&!(function(){let q=get(it.par);while(q){if(q.id===t.id)return true;q=get(q.par)}return false})()).sort(byT):[];
  const dep=(d={})=>`<div class="pdep"><div class="pd1"><select name="dp_id"><option value="">Choisir une tâche…</option>${others.map(t=>`<option value="${t.id}"${d.id===t.id?' selected':''}>${esc(t.t)}</option>`).join('')}</select><button type="button" class="ib" data-a="plDepDel" aria-label="Retirer ce lien">✕</button></div><div class="pd2"><select name="dp_ty">${LTY.map(([k,l])=>`<option value="${k}"${(d.ty||'FS')===k?' selected':''}>${l}</option>`).join('')}</select><input name="dp_lag" inputmode="numeric" value="${d.lag||''}" placeholder="décalage (j)" aria-label="Décalage en jours"></div></div>`;
  window.__plDep=dep;
- return`<fieldset data-proj ${on?'':'hidden'}><legend>Planning du projet</legend><div class="two">${inp('pl_s','Début souhaité',it.ps||'','date')}${inp('pl_d','Durée (jours ouvrés)',it.pd??'','text','inputmode="numeric" placeholder="1 ; 0 = jalon"')}</div><div class="two">${inp('pl_nb','Pas avant le',it.pnb||'','date')}${inp('pl_pct','Avancement %',it.pct||'','text','inputmode="numeric" placeholder="0"')}</div>
+ return`<fieldset data-proj ${on?'':'hidden'}><legend>Planning du projet</legend>${isPar?'<p class="hint" style="margin-top:0">Tâche récapitulative : ses dates et son avancement sont calculés d’après ses sous-tâches. Ses liens s’appliquent à toutes ses sous-tâches.</p>':''}<div class="two" ${isPar?'hidden':''}>${inp('pl_s','Début souhaité',it.ps||'','date')}${inp('pl_d','Durée (jours ouvrés)',it.pd??'','text','inputmode="numeric" placeholder="1 ; 0 = jalon"')}</div><div class="two" ${isPar?'hidden':''}>${inp('pl_nb','Pas avant le',it.pnb||'','date')}${inp('pl_pct','Avancement %',it.pct||'','text','inputmode="numeric" placeholder="0"')}</div>
  <div class="hint" style="margin:2px 0 6px">Dépend de (lien et décalage en jours, négatif possible)</div><div id="pdeps">${(it.deps||[]).map(dep).join('')}</div><button type="button" class="btn sm ghost" data-a="plDepAdd">+ Lien</button>${it.bl?`<p class="hint">Référence : ${FS.format(pd(it.bl.s))} → ${FS.format(pd(it.bl.f))}</p>`:''}${!on?'':''}</fieldset>`}
 function savePlan(it,v,fd){if(!fd||!fd.has('pl_d'))return;const num=x=>{const n=parseFloat(String(x||'').replace(',','.'));return isNaN(n)?'':n};
  it.ps=v.pl_s||'';it.pnb=v.pl_nb||'';it.pd=v.pl_d===''||v.pl_d==null?'':Math.max(0,Math.round(num(v.pl_d)||0));const pc=num(v.pl_pct);it.pct=pc===''?'':Math.min(100,Math.max(0,Math.round(pc)));
@@ -1268,7 +1270,7 @@ function sEval(p,days){const from=addD(today(),-days+1),xs=mesOf(p).filter(m=>m.
 function sScale(p){const r=refOf(p),u=p==='gly'?(glyU()==='mg'?' mg/dL':' g/L'):'';let h='';
  const g=v=>p==='gly'?(glyU()==='mg'?Math.round(v*100):String(v.toFixed(2)).replace('.',',')):p==='sleep'?String(v).replace('.',',')+' h':new Intl.NumberFormat('fr-FR').format(v);
  const list=(b,un)=>b.map((c,i)=>{const nx=b[i+1];return`<div class="zsr"><i style="background:${ZC[c[1]]}"></i><span>${esc(c[0])}</span><span class="mu">${i===0?'< '+g(nx[2]):nx?g(c[2])+' – '+g(nx[2]):'≥ '+g(c[2])}${un||''}</span></div>`}).join('');
- if(p==='tension')h=r.c.map((c,i)=>{const nx=r.c[i+1];const lim=i===0?`< ${nx[2]}/${nx[3]>900?'—':nx[3]}`:`≥ ${c[2]}${c[3]<900?' ou ≥ '+c[3]:''}`;return`<div class="zsr"><i style="background:${ZC[c[1]]}"></i><span>${esc(c[0])}</span><span class="mu">${lim} mmHg</span></div>`}).join('')+(refKey(p)==='aha'?'<p class="hint" style="margin:4px 0 0">AHA : « Élevée » = systolique 120–129 et diastolique < 80.</p>':'');
+ if(p==='tension')h=r.c.map((c,i)=>{const nx=r.c[i+1],md=Math.min(...r.c.slice(1).map(x=>x[3]));const lim=i===0?`< ${nx[2]} et < ${md}`:`≥ ${c[2]}${c[3]<900?' ou ≥ '+c[3]:''}`;return`<div class="zsr"><i style="background:${ZC[c[1]]}"></i><span>${esc(c[0])}</span><span class="mu">${lim} mmHg</span></div>`}).join('')+(refKey(p)==='aha'?'<p class="hint" style="margin:4px 0 0">AHA : « Élevée » = systolique 120–129 et diastolique < 80.</p>':'');
  else if(p==='gly')h=[['jeun','À jeun'],['post','2 h après repas'],['hasard','Au hasard']].map(([k,l])=>`<div class="zsh">${l}</div>`+list(r.ctx[k],u)).join('');
  else h=list(r.b,p==='poids'?' (IMC)':p==='pouls'?' bpm':p==='spo2'?' %':'');
  return`<details class="zscale"><summary>Référentiel : ${esc(r.l)}</summary>${h}<p class="hint" style="margin:6px 0 0">${esc(r.src)}. Repères indicatifs : l’app ne pose pas de diagnostic, parles-en à ton médecin.</p></details>`}
@@ -1334,15 +1336,15 @@ async function hcnSync(manual){
  try{
   const av=await hcnCall('isAvailable');if(!av||!av.available){if(manual)toast('Health Connect indisponible'+(av&&av.reason?' : '+av.reason:''));return}
   let au=await hcnCall('checkAuthorization',{read:HCN_T,write:[]});
-  if(manual||!(au.readAuthorized||[]).length)au=await hcnCall('requestAuthorization',{read:HCN_T,write:[]});
+  if(manual)au=await hcnCall('requestAuthorization',{read:HCN_T,write:[]});
   const okT=new Set(au.readAuthorized||[]);if(!okT.size){if(manual)toast('Aucune autorisation accordée dans Health Connect');return}
   const d0=cfg.last?addD(cfg.last.slice(0,10),-2):addD(today(),-29),start=new Date(d0+'T00:00:00').toISOString(),end=new Date().toISOString();
   const days={},D=d=>days[d]=days[d]||{};
   const safe=async(t,f)=>{if(!okT.has(t))return;try{await f()}catch(e){console.warn('Health Connect',t,e)}};
-  await safe('steps',async()=>{for(const b of await hcnAgg('steps',start,end,'sum')){const v=Math.round(b.values&&b.values.sum!=null?b.values.sum:b.value);if(v>0)D(hcnDay(b.startDate)).steps=v}});
+  await safe('steps',async()=>{for(const b of await hcnAgg('steps',start,end,'sum')){const v=Math.round(b.values&&b.values.sum!=null?b.values.sum:b.value);if(Number.isFinite(v)&&v>0&&v<200000)D(hcnDay(b.startDate)).steps=v}});
   await safe('heartRate',async()=>{for(const b of await hcnAgg('heartRate',start,end,['min','max','average'])){const v=b.values||{};if(v.average||b.value){const o=D(hcnDay(b.startDate));o.hrAvg=Math.round(v.average||b.value);if(v.min)o.hrMin=Math.round(v.min);if(v.max)o.hrMax=Math.round(v.max)}}});
-  await safe('restingHeartRate',async()=>{for(const s of await hcnRead('restingHeartRate',start,end))D(hcnDay(s.startDate)).rhr=Math.round(s.value)});
-  await safe('oxygenSaturation',async()=>{const a={};for(const s of await hcnRead('oxygenSaturation',start,end)){const d=hcnDay(s.startDate);(a[d]=a[d]||[]).push(+s.value)}for(const d in a)D(d).spo2=Math.round(a[d].reduce((x,y)=>x+y,0)/a[d].length)});
+  await safe('restingHeartRate',async()=>{for(const s of await hcnRead('restingHeartRate',start,end)){const v=Math.round(+s.value);if(v>20&&v<250)D(hcnDay(s.startDate)).rhr=v}});
+  await safe('oxygenSaturation',async()=>{const a={};for(const s of await hcnRead('oxygenSaturation',start,end)){const d=hcnDay(s.startDate);if(+s.value>50&&+s.value<=100)(a[d]=a[d]||[]).push(+s.value)}for(const d in a)D(d).spo2=Math.round(a[d].reduce((x,y)=>x+y,0)/a[d].length)});
   await safe('sleep',async()=>{const ss=await hcnRead('sleep',new Date(new Date(start).getTime()-86400000).toISOString(),end);
    for(const s of ss){const d=hcnDay(s.endDate),o=D(d),st=s.stages&&s.stages.length?s.stages:null;
     const tot=(new Date(s.endDate)-new Date(s.startDate))/60000;let asl=tot,dp=0,rm=0,lt=0,aw=0;
@@ -1351,16 +1353,16 @@ async function hcnSync(manual){
     o.slMin+=Math.round(asl);o.slDeep+=Math.round(dp);o.slRem+=Math.round(rm);o.slLight+=Math.round(lt);o.slAwake+=Math.round(aw);
     if(tot>=120){if(!o.slStart||s.startDate<o.slStart)o.slStart=s.startDate;if(!o.slEnd||s.endDate>o.slEnd)o.slEnd=s.endDate}}
    for(const d in days)if(days[d]._sl){delete days[d]._sl;if(days[d].slStart){days[d].slBed=hcnTm(days[d].slStart);days[d].slWake=hcnTm(days[d].slEnd)}delete days[d].slStart;delete days[d].slEnd}});
-  await safe('workouts',async()=>{let anchor=null;for(let i=0;i<10;i++){const r=await hcnCall('queryWorkouts',{startDate:start,endDate:end,limit:200,ascending:true,anchor:anchor||undefined});for(const w of(r.workouts||[])){const o=D(hcnDay(w.startDate));o.ex=(o.ex||[]);const key=w.startDate;if(!o.ex.some(x=>x.s===key))o.ex.push({s:key,t:String(w.workoutType||'exercice'),min:Math.round((+w.duration||((new Date(w.endDate)-new Date(w.startDate))/1000))/60),km:w.totalDistance?Math.round(w.totalDistance/100)/10:0})}anchor=r.anchor;if(!anchor)break}});
+  await safe('workouts',async()=>{let anchor=null;for(let i=0;i<10;i++){const r=await hcnCall('queryWorkouts',{startDate:start,endDate:end,limit:200,ascending:true,anchor:anchor||undefined});for(const w of(r.workouts||[])){const o=D(hcnDay(w.startDate));o.ex=(o.ex||[]);const key=w.startDate;if(!o.ex.some(x=>x.s===key))o.ex.push({s:key,t:String(w.workoutType||'exercice').replace(/[^\w -]/g,'').slice(0,40),min:Math.round((+w.duration||((new Date(w.endDate)-new Date(w.startDate))/1000))/60),km:w.totalDistance?Math.round(w.totalDistance/100)/10:0})}anchor=r.anchor;if(!anchor)break}});
   const list=[];
   for(const d of Object.keys(days).sort()){const id='hd_'+d,cur=get(id),nx={...(cur||{}),id,k:'hday',d,...days[d]};if(!cur||JSON.stringify({...cur,u:0,c:0})!==JSON.stringify({...nx,u:0,c:0}))list.push(nx)}
-  await safe('weight',async()=>{for(const s of await hcnRead('weight',start,end)){const id='hcw_'+(s.startDate||'').replace(/[^0-9]/g,'').slice(0,14);if(get(id))continue;list.push({id,k:'mes',p:'poids',v:Math.round(s.value*10)/10,d:hcnDay(s.startDate),tm:hcnTm(s.startDate),ctx:'',note:'Health Connect',src:'hc'})}});
+  await safe('weight',async()=>{for(const s of await hcnRead('weight',start,end)){if(!(+s.value>20&&+s.value<400))continue;const id='hcw_'+(s.startDate||'').replace(/[^0-9]/g,'').slice(0,14);if(get(id))continue;list.push({id,k:'mes',p:'poids',v:Math.round(s.value*10)/10,d:hcnDay(s.startDate),tm:hcnTm(s.startDate),ctx:'',note:'Health Connect',src:'hc'})}});
   cfg.last=new Date().toISOString();list.push(cfg);
   await bulk(list);
   if(manual)toast(list.length>1?`Health Connect : ${list.length-1} jour${list.length>2?'s':''} ou mesures mis à jour`:'Health Connect : déjà à jour');
  }catch(e){console.warn(e);if(manual)toast('Health Connect : '+String(e&&e.message||e).slice(0,80))}
  finally{S.hcnBusy=false;if(manual)render(true)}}
-function hcnAuto(){if(!hcnOk()||!S.loaded)return;const c=get('cfg_hc');if(c&&c.last&&Date.now()-new Date(c.last).getTime()<3600000)return;hcnSync(false)}
+function hcnAuto(){if(!hcnOk()||!S.loaded)return;const c=get('cfg_hc');if(!c||!c.optin)return;if(c&&c.last&&Date.now()-new Date(c.last).getTime()<3600000)return;hcnSync(false)}
 /* passage à minuit ou retour après une longue veille : mois courant et opérations récurrentes */
 (function(){let last=today();const chk=()=>{const td=today();if(td===last||!S.loaded)return;const lm=last.slice(0,7);last=td;if(S.mon===lm)S.mon=td.slice(0,7);try{processRec()}catch(e){}render(true)};document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});setInterval(chk,60000)})();
 (function(){let n=0;const t=setInterval(()=>{if(S.loaded||++n>40){clearInterval(t);hcnAuto()}},500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(hcnAuto,1500)})})();
@@ -1771,18 +1773,18 @@ function saveForm(it,v,edit,fd){let rec=v.ru?{u:v.ru,n:Math.max(1,parseInt(v.rn)
  case'cat':{let par=v.par&&v.par!==it.id&&get(v.par)?v.par:'';if(par&&L('cat').some(c=>c.par===it.id)){par='';toast('Une catégorie qui a des sous-catégories reste principale')}Object.assign(it,{t:s(v.t),type:par?get(par).type:v.type,par});if(edit)L('cat').filter(c=>c.par===it.id&&c.type!==it.type).forEach(c=>{const x=clone(c);x.type=it.type;put(x)});break}
  case'bud':Object.assign(it,{t:s(v.t),amt:+v.amt||0,start:v.start||S.mon,carry:!!v.carry,all:!!v.all,cats:fd?fd.getAll('cats'):[]});if(!it.all&&!it.cats.length){toast('Coche au moins une catégorie, ou choisis « Toutes les dépenses »');return false}break;
  case'rtx':{const ac=v.acct||'';if(v.type==='tr'&&(!ac||!v.acct2||ac===v.acct2)){toast('Choisis deux comptes différents');return false}Object.assign(it,{type:v.type,t:s(v.t),amt:+v.amt||0,next:v.next,acct:ac,acct2:v.type==='tr'?v.acct2:'',cid:v.type==='tr'?'':v.cid||'',rec:rec||{u:'m',n:1},end:v.end||'',mode:v.mode,paused:!!v.paused,dos:v.dos||''});put(it);processRec();if(!edit)toast('Opération récurrente enregistrée');return}
- case'dos':if(v.kind==='veh'&&!s(v.cat))v.cat='Véhicule';it.proj=v.kind==='proj'?{...(it.proj||{}),start:v.pj_s||'',wd:+v.pj_wd===6?6:5,hol:String(v.pj_hol||'').split(/[\s,;]+/).filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x)).sort()}:null;Object.assign(it,{veh:v.kind==='veh'?{model:s(v.vmodel),plate:s(v.vplate),fuel:v.vfuel,tank:+v.vtank||'',km0:+v.vkm0||'',d0:v.vd0||'',price:+v.vprice||'',buy:v.vbuy||'',kmBuy:v.vkmbuy===''||v.vkmbuy==null?'':+v.vkmbuy,value:v.vvalue===''||v.vvalue==null?'':+v.vvalue}:null,goal:v.goal||'',t:s(v.t),cat:s(v.cat),st:v.st,desc:v.desc||'',dl:v.dl||'',budget:+v.budget||'',ren:v.rnext||+v.ramt?{next:v.rnext||'',amt:+v.ramt||0,cur:v.rcur,inc:!!v.rinc,u:rec?rec.u:'',n:rec?rec.n:1,a:recR&&recR.a?recR.a:undefined,rem:v.rrem===''?15:+v.rrem,rate:v.rcur==='MAD'?'':(+v.rrate||''),cid:v.rcid||'',acct:v.racct||''}:null});
+ case'dos':if(v.kind==='veh'&&!s(v.cat))v.cat='Véhicule';it.proj=v.kind==='proj'?{...(it.proj||{}),start:v.pj_s||'',wd:+v.pj_wd===6?6:5,hol:String(v.pj_hol||'').split(/[\s,;]+/).map(x=>{let m=x.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);if(m)return m[1]+'-'+pad(+m[2])+'-'+pad(+m[3]);m=x.match(/^(\d{1,2})[\/.](\d{1,2})[\/.](\d{4})$/);return m?m[3]+'-'+pad(+m[2])+'-'+pad(+m[1]):''}).filter(Boolean).sort()}:null;Object.assign(it,{veh:v.kind==='veh'?{model:s(v.vmodel),plate:s(v.vplate),fuel:v.vfuel,tank:+v.vtank||'',km0:+v.vkm0||'',d0:v.vd0||'',price:+v.vprice||'',buy:v.vbuy||'',kmBuy:v.vkmbuy===''||v.vkmbuy==null?'':+v.vkmbuy,value:v.vvalue===''||v.vvalue==null?'':+v.vvalue}:null,goal:v.goal||'',t:s(v.t),cat:s(v.cat),st:v.st,desc:v.desc||'',dl:v.dl||'',budget:+v.budget||'',ren:v.rnext||+v.ramt?{next:v.rnext||'',amt:+v.ramt||0,cur:v.rcur,inc:!!v.rinc,u:rec?rec.u:'',n:rec?rec.n:1,a:recR&&recR.a?recR.a:undefined,rem:v.rrem===''?15:+v.rrem,rate:v.rcur==='MAD'?'':(+v.rrate||''),cid:v.rcid||'',acct:v.racct||''}:null});
   if(it.st==='clos'&&!it.closedAt)it.closedAt=Date.now();break}
  put(it);if(it.k==='tx'&&it.v)vResetFromEnt(it);if(!edit)toast(it.k==='log'?(nat(it)==='ref'?'Réflexion enregistrée':'Fait enregistré'):K[it.k]+' enregistré'+(['task','note','tx','cat','habit','ech','mes','visit'].includes(it.k)?'e':''))}
 
 /* ---------- actions ---------- */
 function toggle(id){const t=clone(get(id));if(!t)return;
- if(t.done){t.done=false;delete t.doneAt;put(t);return}
+ if(t.done){t.done=false;delete t.doneAt;if(+t.pct>=100)t.pct=99;put(t);return}
  t.done=true;t.doneAt=Date.now();let nx=null;
  if(t.rec&&!t.nextMade){nx=clone(t);const R=anc(t.rec,t.d||today());let nd=addRec(t.d||today(),R),g=0;while(nd<today()&&g++<500)nd=addRec(nd,R);Object.assign(nx,{id:nid(),done:false,hist:[],c:0,rec:R,d:nd});delete nx.doneAt;delete nx.nextMade;t.nextMade=nx.id}
  const open=L('task').filter(s=>s.par===id&&!s.done).length;
  put(t);if(nx)put(nx);
- toast(nx?`Faite. Prochaine : ${rel(nx.d).toLowerCase()}`:open?`Faite (${open} sous-tâche${open>1?'s':''} encore ouverte${open>1?'s':''})`:'Tâche terminée',()=>{const b=clone(get(id));if(!b)return;b.done=false;delete b.doneAt;if(nx){delete b.nextMade;del(nx.id)}put(b)})}
+ toast(nx?`Faite. Prochaine : ${rel(nx.d).toLowerCase()}`:open?`Faite (${open} sous-tâche${open>1?'s':''} encore ouverte${open>1?'s':''})`:'Tâche terminée',()=>{const b=clone(get(id));if(!b)return;b.done=false;delete b.doneAt;if(+b.pct>=100)b.pct=99;if(nx){delete b.nextMade;del(nx.id)}put(b)})}
 function later(id){const t=get(id);if(!t)return;const td=today(),base=t.d&&t.d>td?t.d:td;
  modal(`<h2>Reporter « ${esc(t.t)} »</h2><p class="hint">Chaque report est gardé dans l’historique de la tâche.</p><div class="pick">${[['Demain',addD(td,1)],['Dans 3 jours',addD(td,3)],['Lundi prochain',addD(td,((8-pd(td).getDay())%7)||7)],['Dans une semaine',addD(base,7)],['Sans date',''],].map(([l,d])=>`<button data-a="moveTo" data-id="${id}" data-d="${d}">${l}${d?`<br><span class="hint">${FS.format(pd(d))}</span>`:''}</button>`).join('')}</div>
  <form class="form" id="lf" style="margin-top:12px"><div class="two">${inp('d','Autre date','', 'date','required')}<label><span>&nbsp;</span><button class="btn">Reporter</button></label></div></form>`);
@@ -2017,7 +2019,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  case'plDepDel':{const r=b.closest('.pdep');if(r)r.remove();break}
  case'sref':{const[p,k]=id.split('|'),c=clone(get('cfg_sante')||{id:'cfg_sante',k:'cfg'});c.ref={...(c.ref||{}),[p]:k};put(c);break}
  case'sHeight':{const c0=get('cfg_sante')||{};modal(`<h2>Taille</h2><form id="shf" class="form">${inp('h','Taille (cm)',c0.h||'','text','inputmode="numeric" placeholder="175"')}<div class="fa"><span class="sp"></span><button type="button" class="btn ghost" data-a="close">Annuler</button><button class="btn">Enregistrer</button></div></form>`);const f=$('#shf');f.onsubmit=e=>{e.preventDefault();const h=parseFloat(String(f.h.value).replace(',','.'));if(!(h>=80&&h<=250)){toast('Taille entre 80 et 250 cm');return}const c=clone(get('cfg_sante')||{id:'cfg_sante',k:'cfg'});c.h=h;put(c);close()};break}
- case'hcnSync':hcnSync(true);break;
+ case'hcnSync':{const c=get('cfg_hc');if(c&&c.optin){hcnSync(true);break}confirmBox('Importer tes données Health Connect ? Pas, fréquence cardiaque, sommeil, SpO₂, séances et poids seront résumés par jour et enregistrés dans ta base privée (Supabase), synchronisée avec tes appareils. Tu pourras retirer l’autorisation dans Health Connect.','Autoriser',()=>{close();put({...(c||{id:'cfg_hc',k:'cfg'}),optin:today()});setTimeout(()=>hcnSync(true),300)},false);break}
  case'sdrill':S.sdrill=id;S.scat=null;render(true);break;
  case'scat':{if(!id){S.scat=null;render(true);break}const[t,c,r]=id.split('|');S.scat={t,c,r:!!r};render(true);setTimeout(()=>{const e=document.getElementById('sops');if(e)e.scrollIntoView({behavior:'smooth',block:'start'})},60);break}
  case'sq':{const cur=S.mon;if(id==='an'){S.pf=cur.slice(0,4)+'-01';S.pt=cur}else{S.pt=cur;S.pf=monAdd(cur,1-(+id))}S.scat=null;render(true);break}
