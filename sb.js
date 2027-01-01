@@ -11,7 +11,7 @@
   try { const m = location.hash.match(/^#sbcfg=([^&]+)/); if (m) { const c = JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(m[1]))))); if (c.url && c.key) { cfg = { url: c.url, key: c.key }; wr(CFG, cfg) } history.replaceState(null, '', location.pathname + '#aujourdhui') } } catch (e) { console.warn('lien de configuration illisible', e) }
   const items = new Map(Object.entries(rd(CACHE, {})));   // id -> data
   const out = new Map(Object.entries(rd(OUT, {})));       // id -> {data|null}
-  let cursor = rd(CUR, null), listeners = [], emitT = null, flushT = null, flushing = false;
+  let cursor = rd(CUR, null), listeners = [], emitT = null, flushT = null, flushing = false, lastErr = '';
 
   /* ---------- petite interface (config + connexion) ---------- */
   const css = `#sbov{position:fixed;inset:0;z-index:9999;background:#0b1430e6;display:grid;place-items:center;padding:20px;font:16px/1.4 "Red Hat Text",system-ui,sans-serif}
@@ -103,7 +103,8 @@
   function status() {
     if (!stEl) { stEl = document.createElement('div'); stEl.id = 'sbst'; document.body.appendChild(stEl) }
     const n = out.size, off = !navigator.onLine;
-    stEl.textContent = off ? `Hors ligne${n ? ' · ' + n + ' en attente' : ''}` : n ? `Synchronisation · ${n}` : '';
+    stEl.textContent = off ? `Hors ligne${n ? ' · ' + n + ' en attente' : ''}` : n ? (lastErr ? `Envoi bloqué (${n}) : ${lastErr}` : `Synchronisation · ${n}`) : '';
+    stEl.style.maxWidth = '92vw'; stEl.style.whiteSpace = 'normal';
     stEl.classList.toggle('on', off || n > 0);
   }
   addEventListener('online', () => { status(); flush(); pull() });
@@ -161,9 +162,10 @@
       const rows = batch.map(([id, o]) => ({ user_id: uid, id, data: o.data, deleted: o.data == null }));
       const { error } = await client.from('items').upsert(rows, { onConflict: 'user_id,id' });
       if (error) throw error;
+      lastErr = '';
       batch.forEach(([id, o]) => { if (out.get(id) === o) out.delete(id) });
       wr(OUT, Object.fromEntries(out));
-    } catch (e) { console.warn('envoi reporté', e); setTimeout(flush, 15000) }
+    } catch (e) { console.warn('envoi reporté', e); lastErr = String((e && (e.message || e.details || e.code)) || e).slice(0, 140); setTimeout(flush, 15000) }
     finally { flushing = false; status(); if (out.size) setTimeout(flush, 50) }
   }
   setInterval(flush, 30000);
