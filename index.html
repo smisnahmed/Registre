@@ -37,6 +37,10 @@ html[data-theme=light] .bar{background:#ffffff}@media(prefers-color-scheme:light
 .curve{display:block;width:100%;margin:6px 0 0}.dvseg{max-width:240px;margin:2px auto 6px}
 .wnav{display:flex;align-items:center;gap:6px;margin:0 0 4px}.wnav span{flex:1;text-align:center;font-weight:600;text-transform:capitalize}.wnav .ib{width:40px;height:40px;border-radius:12px;background:var(--s2);color:var(--ink);font-size:20px}.wtd{font-weight:600;min-height:40px}
 .wd.td b{color:var(--tl)}.wd.past{opacity:.7}.dayfig{touch-action:pan-y}
+.sacts{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 12px}.sgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.scard{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:12px;border-radius:14px;background:var(--s1);border:1px solid var(--ln);color:var(--ink);min-height:96px}
+.scard b{font:700 19px "Red Hat Display",system-ui,sans-serif}.scard small{font-size:12px}.scard .tl,.row small.tl{color:var(--tl)}.scard .ye,.row small.ye{color:var(--ye)}.scard .red,.row small.red{color:var(--re)}
+.mdoses{display:flex;flex-direction:column;gap:6px;margin-bottom:8px}.mdose{display:flex;align-items:center;gap:10px;text-align:left;padding:10px 12px;border-radius:12px;background:var(--s1);border:1px solid var(--ln);color:var(--ink);min-height:48px}.mdose i{width:24px;height:24px;border-radius:7px;border:2px solid var(--mu);display:grid;place-items:center;font-style:normal;color:var(--bg);flex:none}.mdose.on i{background:var(--tl);border-color:var(--tl)}.mdose span{flex:1}.mdose small{color:var(--mu)}.mdose.on span{color:var(--mu)}
+.schart{display:block;width:100%}.lgd{margin:4px 0 0}.sint{color:var(--ye);letter-spacing:1px}.three{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.mgrid{display:flex;flex-direction:column;gap:8px}.mrow{display:flex;align-items:center;gap:10px}.mrow .mck{flex:1;display:flex;flex-direction:row;align-items:center;gap:10px;margin:0;min-height:44px}.mrow .mck input{width:22px;height:22px;flex:none;margin:0}.mrow input[type=time]{width:130px;flex:none}
 :root{color-scheme:dark;--bg:#0b1433;--s1:#111c44;--s2:#18245a;--ln:#26346f;--ink:#eef1fb;--mu:#a3add6;--tl:#4fc1c6;--ye:#f7e463;--re:#ff6a4f;--bl:#8b9bff;--r:14px}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -416,7 +420,7 @@ function moneyK(n,c){c=c||'MAD';const v=+n||0,a=Math.abs(v),d=a>=1000||Number.is
 const toMAD=(a,c,r)=>(+a||0)*((!c||c==='MAD')?1:(+r||1));
 
 /* ---------- vocab ---------- */
-const K={fb:'Remarque',ech:'Échéance',odo:'Relevé',goal:'Objectif',habit:'Habitude',task:'Tâche',evt:'Rendez-vous',log:'Fait',note:'Note',tx:'Opération',dos:'Dossier',acct:'Compte',cat:'Catégorie',bud:'Budget',rtx:'Opération récurrente'};
+const K={mes:'Mesure',med:'Traitement',sym:'Symptôme',mlog:'Prise',fb:'Remarque',ech:'Échéance',odo:'Relevé',goal:'Objectif',habit:'Habitude',task:'Tâche',evt:'Rendez-vous',log:'Fait',note:'Note',tx:'Opération',dos:'Dossier',acct:'Compte',cat:'Catégorie',bud:'Budget',rtx:'Opération récurrente'};
 const LOGT={note:'Note',journal:'Réflexion',appel:'Appel',reunion:'Réunion',visite:'Visite',demarche:'Démarche',decision:'Décision',travail:'Séance de travail',bilan:'Bilan du jour'};
 const DST={actif:'Actif',attente:'En attente',clos:'Clos',archive:'Archivé'};
 const DCAT=['Administratif','Véhicule','Logement','Assurance','Abonnement','Santé','Professionnel','Formation','Projet','Personnel'];
@@ -639,7 +643,7 @@ function vToday(){const td=today(),tasks=L('task');
  return top(cap(FL.format(new Date())),S.mode==='sync'?'':modeTxt())+
  `<form class="qc" id="qc"><div class="in"><input id="qci" placeholder="${{task:'Une chose à faire…',log:'Ce qui vient de se passer…',note:'Une idée, une info à garder…',tx:'Ex. Essence 400'}[S.cap]}" autocomplete="off" aria-label="Saisie rapide"><button class="btn">Ajouter</button></div>
  <div class="tabs">${[['task','Tâche'],['log','Fait'],['note','Note'],['tx','Dépense']].map(([k,l])=>`<button type="button" class="${S.cap===k?'on':''}" data-a="cap" data-id="${k}">${l}</button>`).join('')}${S.cap==='task'?`<button type="button" class="${S.capToday?'on':''}" data-a="capToday">Pour aujourd’hui</button>`:''}</div></form>`+vDay()+
- (hRescue().length?`<h3 class="yel">Ne manque pas deux fois</h3><div class="card">${hRescue().map(rescueRow).join('')}</div>`:'')+(habits().filter(hDue).length?`<div class="gh"><h3>Habitudes</h3><button class="tl" data-a="view" data-id="cap" style="min-height:40px;font-weight:600">Cap ›</button></div><div class="hchips">${habits().filter(hDue).map(hChip).join('')}</div>`:'')+vehCards()+(empty?`<h3>Pour commencer</h3><div class="card"><div class="empty">Crée ton premier <b>dossier</b> : une assurance, un abonnement, la vignette, un projet. Donne-lui une échéance et un coût : il apparaîtra tout seul dans ton fil, tes rappels et tes finances.<div class="acts"><button class="btn" data-a="newk" data-id="dos">Créer un dossier</button><button class="btn ghost" data-a="newk" data-id="task">Une tâche</button><button class="btn ghost" data-a="newk" data-id="evt">Un rendez-vous</button></div></div></div>`:'')+
+ (hRescue().length?`<h3 class="yel">Ne manque pas deux fois</h3><div class="card">${hRescue().map(rescueRow).join('')}</div>`:'')+(habits().filter(hDue).length?`<div class="gh"><h3>Habitudes</h3><button class="tl" data-a="view" data-id="cap" style="min-height:40px;font-weight:600">Cap ›</button></div><div class="hchips">${habits().filter(hDue).map(hChip).join('')}</div>`:'')+(()=>{const ds=medDoses(td);if(!ds.length)return'';return`<div class="gh"><h3>Traitements</h3><button class="tl" data-a="capt" data-id="sante" style="min-height:40px;font-weight:600">Santé ›</button></div><div class="mdoses">${ds.map(x=>{const ok=medTaken(x.md,td,x.mo);return`<button class="mdose${ok?' on':''}" data-a="medTake" data-id="${x.md.id}|${td}|${x.mo}"><i>${ok?'✓':''}</i><span>${esc(x.md.t)}${x.md.dose?' · '+esc(x.md.dose):''}</span><small>${x.tm}</small></button>`}).join('')}</div>`})()+vehCards()+(empty?`<h3>Pour commencer</h3><div class="card"><div class="empty">Crée ton premier <b>dossier</b> : une assurance, un abonnement, la vignette, un projet. Donne-lui une échéance et un coût : il apparaîtra tout seul dans ton fil, tes rappels et tes finances.<div class="acts"><button class="btn" data-a="newk" data-id="dos">Créer un dossier</button><button class="btn ghost" data-a="newk" data-id="task">Une tâche</button><button class="btn ghost" data-a="newk" data-id="evt">Un rendez-vous</button></div></div></div>`:'')+
  ((late.length||overdueDues().length)?`<h3 class="red">En retard</h3>${card([...overdueDues().map(r=>rDue(r,true)),...late.map(t=>rTask(t))],'')}`:'')+
  `<h3>Aujourd’hui</h3>${card(its.filter(x=>!(x.k==='due'&&x.it.date<td)).map(x=>rItem(x,td)),'Rien de prévu aujourd’hui. Utilise la saisie rapide ou le bouton +.')}`+
  ((soon.length||dls.length)?`<h3>Échéances des 30 prochains jours</h3>${card([...soon.map(r=>({s:r.date,h:rDue(r,true)})),...dls.map(d=>({s:d.dl,h:rDl(d)}))].sort((a,b)=>a.s.localeCompare(b.s)).map(x=>x.h),'')}`:'')+
@@ -1056,8 +1060,113 @@ function weekCard(){const hs=habits().filter(h=>!h.paused),gs=L('goal').filter(g
  return`<details class="week" ${open&&!done?'open':''}><summary><b>Revue de la semaine</b><span class="mu">du ${esc(FS.format(pd(ws)))} au ${esc(FS.format(pd(we)))}</span>${done?'<span class="tl">écrite ✓</span>':''}</summary>
  ${hr.length?`<div class="mu" style="font-size:13px;margin:8px 0 6px">Habitudes (fait / attendu)</div><div class="card">${hr.join('')}</div>`:''}${gr.length?`<div class="mu" style="font-size:13px;margin:12px 0 6px">Objectifs (évolution sur la semaine)</div><div class="card">${gr.join('')}</div>`:''}
  <div class="acts">${done?`<button class="btn sm ghost" data-a="jread" data-id="${done.id}">Lire ma revue</button>`:`<button class="btn sm" data-a="weekReview" data-id="${ws}">Écrire ma revue</button>`}</div></details>`}
+/* ---------- Santé : mesures, traitements, symptômes ---------- */
+const SP={tension:{l:'Tension',u:'mmHg'},pouls:{l:'Pouls',u:'bpm'},poids:{l:'Poids',u:'kg'},gly:{l:'Glycémie',u:'g/L'}};
+const SCTX={matin:'Matin',soir:'Soir',effort:'Après effort',jeun:'À jeun',post:'2 h après repas',hasard:'Au hasard'};
+const MOM=[['matin','Matin','08:00'],['midi','Midi','13:00'],['soir','Soir','20:00'],['coucher','Coucher','22:30']];
+const glyU=()=>((get('cfg_sante')||{}).glyU)||'gL';
+const glyFmt=v=>glyU()==='mg'?Math.round(v*100)+' mg/dL':String((+v).toFixed(2)).replace('.',',')+' g/L';
+const nowTm=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())};
+const mesOf=p=>L('mes').filter(m=>m.p===p||(p==='pouls'&&m.p==='tension'&&+m.pul)).sort((a,b)=>(a.d+(a.tm||'')).localeCompare(b.d+(b.tm||'')));
+const mesVal=(m,p)=>p==='pouls'?(m.p==='tension'?+m.pul:+m.v):p==='tension'?+m.sys:+m.v;
+/* repères (à titre indicatif) */
+function sZone(p,m){
+ if(p==='tension'){const s=+m.sys,d=+m.dia;return s>=140||d>=90?['red','Élevée']:s>=120||d>=70?['ye','Au-dessus de l’optimal']:['tl','Optimale']}
+ if(p==='pouls'){const v=mesVal(m,'pouls');return v<50||v>100?['ye','Hors repère']:['tl','Dans le repère']}
+ if(p==='gly'){const v=+m.v,post=m.ctx==='post';return post?(v>=2?['red','Élevée']:v>=1.4?['ye','Au-dessus du repère']:['tl','Dans le repère']):(v>=1.26?['red','Élevée']:v>=1.0?['ye','Au-dessus du repère']:v<0.7?['ye','Basse']:['tl','Dans le repère'])}
+ return['mu','']}
+const mesTxt=(m,p=m.p)=>p==='tension'?`${m.sys}/${m.dia}${+m.pul?' · '+m.pul+' bpm':''}`:p==='gly'?glyFmt(+m.v):p==='poids'?String(+m.v).replace('.',',')+' kg':mesVal(m,p)+' bpm';
+/* prises de médicaments */
+const mlogId=(id,d)=>'ml_'+id+'_'+d.slice(0,4)+d.slice(5,7);
+const medTaken=(md,d,mo)=>{const l=get(mlogId(md.id,d));return!!(l&&l.days&&l.days[d.slice(8)]&&l.days[d.slice(8)][mo])};
+const medActive=(md,d)=>!md.arch&&(!md.start||md.start<=d)&&(!md.end||md.end>=d);
+const medDoses=d=>L('med').filter(md=>medActive(md,d)).flatMap(md=>(md.mom||[]).map(mo=>({md,mo,tm:(md.tms||{})[mo]||(MOM.find(x=>x[0]===mo)||[])[2]||''}))).sort((a,b)=>a.tm.localeCompare(b.tm));
+function medRate(md,days=30){let due=0,ok=0;for(let i=0;i<days;i++){const d=addD(today(),-i);if(!medActive(md,d))continue;for(const mo of md.mom||[]){if(d===today()&&((md.tms||{})[mo]||'23:59')>nowTm())continue;due++;if(medTaken(md,d,mo))ok++}}return due?Math.round(ok/due*100):null}
+function medLeft(md){if(!(+md.stock>=0)||md.stock===''||md.stock==null||!md.stockD)return null;let used=0;for(const l of L('mlog').filter(x=>x.med===md.id))for(const[dd,o]of Object.entries(l.days||{})){const d=l.ym.slice(0,4)+'-'+l.ym.slice(4)+'-'+dd;if(d>=md.stockD)used+=Object.values(o).filter(Boolean).length}
+ const left=+md.stock-used*(+md.per||1),perDay=Math.max(1,(md.mom||[]).length)*(+md.per||1);return{left,days:Math.floor(left/perDay)}}
+function medToggle(arg){const[id,d,mo]=arg.split('|'),md=get(id);if(!md)return;const lid=mlogId(id,d),l=clone(get(lid)||{id:lid,k:'mlog',med:id,ym:d.slice(0,4)+d.slice(5,7),days:{}}),dd=d.slice(8);l.days[dd]=l.days[dd]||{};
+ if(l.days[dd][mo])delete l.days[dd][mo];else l.days[dd][mo]=nowTm();if(!Object.keys(l.days[dd]).length)delete l.days[dd];put(l)}
+/* graphiques */
+function sChart(p,days){const to=today(),from=addD(to,-days+1),xs=mesOf(p).filter(m=>m.d>=from&&m.d<=to);if(!xs.length)return`<p class="hint" style="padding:10px 0">Aucune mesure sur la période.</p>`;
+ const W=340,H=150,P=28,X=d=>P+(Math.round((pd(d)-pd(from))/864e5)/(days-1||1))*(W-P-8),vals=p==='tension'?xs.flatMap(m=>[+m.sys,+m.dia]):xs.map(m=>mesVal(m,p));
+ let lo=Math.min(...vals),hi=Math.max(...vals);if(p==='tension'){lo=Math.min(lo,60);hi=Math.max(hi,150)}if(p==='gly'){lo=Math.min(lo,.6);hi=Math.max(hi,1.5)}if(p==='pouls'){lo=Math.min(lo,50);hi=Math.max(hi,105)}const pad_=(hi-lo)*.1||1;lo-=pad_;hi+=pad_;
+ const Y=v=>8+(1-(v-lo)/(hi-lo))*(H-24);let g='';
+ const band=(a,b,c,o)=>{const y1=Y(Math.min(b,hi)),y2=Y(Math.max(a,lo));if(y2>y1)g+=`<rect x="${P}" y="${y1.toFixed(1)}" width="${W-P-8}" height="${(y2-y1).toFixed(1)}" fill="${c}" opacity="${o}"/>`};
+ if(p==='tension'){band(140,400,'var(--re)',.08);band(120,140,'var(--ye)',.08);band(90,140,'var(--re)',.0)}
+ if(p==='gly'){band(.7,1.0,'var(--tl)',.1)}if(p==='pouls'){band(60,100,'var(--tl)',.1)}
+ const ticks=[lo+pad_,(lo+hi)/2,hi-pad_];ticks.forEach(t=>{const y=Y(t);g+=`<line x1="${P}" y1="${y}" x2="${W-8}" y2="${y}" stroke="var(--ln)"/><text x="${P-4}" y="${y+3}" text-anchor="end" font-size="9" fill="var(--mu)">${p==='gly'?(+t).toFixed(2).replace('.',','):Math.round(t)}</text>`});
+ const line=(f,c)=>{const pts=xs.map(m=>[X(m.d),Y(f(m))]);g+=`<polyline points="${pts.map(q=>q.map(n=>n.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="${c}" stroke-width="1.8" opacity=".85"/>`+pts.map((q,i)=>`<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="3" fill="${c}"><title>${esc(FS.format(pd(xs[i].d))+' '+(xs[i].tm||'')+' · '+mesTxt(xs[i],p))}</title></circle>`).join('')};
+ if(p==='tension'){line(m=>+m.sys,'var(--re)');line(m=>+m.dia,'var(--bl)')}else if(p==='gly'){const pts=xs.map(m=>`<circle cx="${X(m.d).toFixed(1)}" cy="${Y(+m.v).toFixed(1)}" r="3.5" fill="${m.ctx==='post'?'var(--ye)':m.ctx==='jeun'?'var(--tl)':'var(--mu)'}"><title>${esc(FS.format(pd(m.d))+' · '+(SCTX[m.ctx]||'')+' · '+glyFmt(+m.v))}</title></circle>`);g+=pts.join('')}else line(m=>mesVal(m,p),'var(--tl)');
+ g+=`<text x="${P}" y="${H-2}" font-size="9" fill="var(--mu)">${esc(FS.format(pd(from)))}</text><text x="${W-8}" y="${H-2}" text-anchor="end" font-size="9" fill="var(--mu)">${esc(FS.format(pd(to)))}</text>`;
+ return`<svg viewBox="0 0 ${W} ${H}" class="schart" role="img" aria-label="Courbe ${SP[p].l}">${g}</svg>`+(p==='tension'?`<p class="hint lgd"><span style="color:var(--re)">● systolique</span> <span style="color:var(--bl)">● diastolique</span> · zones : repères européens (ESC), à titre indicatif</p>`:p==='gly'?`<p class="hint lgd"><span style="color:var(--tl)">● à jeun</span> <span style="color:var(--ye)">● après repas</span> <span>● au hasard</span></p>`:'')}
+function sAvg(p,days){const from=addD(today(),-days+1),xs=mesOf(p).filter(m=>m.d>=from);if(!xs.length)return'';
+ const avg=(arr,f)=>arr.length?arr.reduce((s,m)=>s+f(m),0)/arr.length:null;
+ if(p==='tension'){const by=c=>xs.filter(m=>(m.ctx||((m.tm||'')<'12:00'?'matin':'soir'))===c),f=a=>a.length?`${Math.round(avg(a,m=>+m.sys))}/${Math.round(avg(a,m=>+m.dia))}`:'—';return`<div class="kpis"><div class="kpi"><span>Moyenne matin</span><b>${f(by('matin'))}</b></div><div class="kpi"><span>Moyenne soir</span><b>${f(by('soir'))}</b></div><div class="kpi"><span>Mesures</span><b>${xs.length}</b></div></div>`}
+ if(p==='gly'){const f=c=>{const a=xs.filter(m=>m.ctx===c);return a.length?glyFmt(avg(a,m=>+m.v)):'—'};return`<div class="kpis"><div class="kpi"><span>Moy. à jeun</span><b>${f('jeun')}</b></div><div class="kpi"><span>Moy. après repas</span><b>${f('post')}</b></div><div class="kpi"><span>Mesures</span><b>${xs.length}</b></div></div>`}
+ const a=avg(xs,m=>mesVal(m,p)),first=mesVal(xs[0],p),last=mesVal(xs[xs.length-1],p);
+ return`<div class="kpis"><div class="kpi"><span>Moyenne</span><b>${p==='poids'?a.toFixed(1).replace('.',',')+' kg':Math.round(a)+' bpm'}</b></div><div class="kpi"><span>Évolution</span><b>${(last-first>=0?'+':'−')+Math.abs(last-first).toFixed(p==='poids'?1:0).replace('.',',')}</b></div><div class="kpi"><span>Mesures</span><b>${xs.length}</b></div></div>`}
+/* vue */
+function sCard(p){const xs=mesOf(p),m=xs[xs.length-1];if(!m)return`<button class="scard" data-a="mesAdd" data-id="${p}"><span class="mu">${SP[p].l}</span><b class="mu">+ Ajouter</b></button>`;
+ const z=sZone(p,m);return`<button class="scard" data-a="santeP" data-id="${p}"><span class="mu">${SP[p].l}</span><b>${esc(mesTxt(m,p))}</b><small class="${z[0]}">${esc(z[1])}</small><small class="mu">${esc(rel(m.d))}${m.tm?' · '+m.tm:''}</small></button>`}
+function vSanteP(p){const per=S.sper||30,xs=mesOf(p).slice().reverse();
+ return`<div class="gh"><button class="tl" data-a="santeP" data-id="" style="min-height:40px;font-weight:600">‹ Santé</button><button class="btn sm" data-a="mesAdd" data-id="${p}">+ ${SP[p].l}</button></div>
+ <h2 style="margin:4px 0 8px">${SP[p].l}</h2><div class="seg">${[[30,'30 jours'],[90,'3 mois'],[365,'1 an']].map(([k,l])=>`<button class="${per===k?'on':''}" data-a="sper" data-id="${k}">${l}</button>`).join('')}</div>
+ ${sAvg(p,per)}<div class="card" style="padding:10px">${sChart(p,per)}</div>
+ <div class="gh"><h3>Toutes les mesures</h3></div>${card(xs.slice(0,60).map(m=>{const z=sZone(p,m);return row({a:'edit',id:m.id,title:esc(mesTxt(m,p)),meta:[FS.format(pd(m.d)),m.tm,SCTX[m.ctx],m.note].filter(Boolean).map(esc).join(' · '),act:`<small class="${z[0]}">${esc(z[1])}</small>`})}),'Aucune mesure.')}`}
+function vSante(){if(S.sp&&SP[S.sp])return vSanteP(S.sp);const td=today(),doses=medDoses(td),meds=L('med').filter(md=>!md.arch).sort(byT),syms=L('sym').sort((a,b)=>(b.d+(b.tm||'')).localeCompare(a.d+(a.tm||''))).slice(0,8);
+ return`<div class="sacts">${[['tension','+ Tension'],['poids','+ Poids'],['gly','+ Glycémie']].map(([p,l])=>`<button class="btn sm" data-a="mesAdd" data-id="${p}">${l}</button>`).join('')}<button class="btn sm ghost" data-a="newk" data-id="sym">+ Symptôme</button></div>
+ <div class="sgrid">${['tension','pouls','poids','gly'].map(sCard).join('')}</div>
+ <div class="gh"><h3>Traitements</h3><button class="tl" data-a="newk" data-id="med" style="min-height:40px;font-weight:600">+ Traitement</button></div>
+ ${doses.length?`<div class="mdoses">${doses.map(x=>{const ok=medTaken(x.md,td,x.mo);return`<button class="mdose${ok?' on':''}" data-a="medTake" data-id="${x.md.id}|${td}|${x.mo}"><i>${ok?'✓':''}</i><span>${esc(x.md.t)}${x.md.dose?' · '+esc(x.md.dose):''}</span><small>${esc((MOM.find(m=>m[0]===x.mo)||[])[1]||x.mo)} ${x.tm}</small></button>`}).join('')}</div>`:''}
+ ${card(meds.map(md=>{const r=medRate(md),lf=medLeft(md);return row({a:'edit',id:md.id,title:esc(md.t),meta:esc([md.dose,(md.mom||[]).map(m=>(MOM.find(x=>x[0]===m)||[])[1]).join(', '),md.end?'jusqu’au '+FS.format(pd(md.end)):'',r!=null?r+' % des prises faites (30 j)':''].filter(Boolean).join(' · ')),act:lf?`<small class="${lf.days<7?'red':'mu'}">stock ${Math.max(0,lf.days)} j</small>`:''})}),'Aucun traitement en cours.')}
+ <div class="gh"><h3>Symptômes récents</h3><button class="tl" data-a="newk" data-id="sym" style="min-height:40px;font-weight:600">+ Symptôme</button></div>
+ ${card(syms.map(s=>row({a:'edit',id:s.id,title:esc(s.t),meta:[FS.format(pd(s.d)),s.tm,s.dur,s.note].filter(Boolean).map(esc).join(' · '),act:`<small class="sint">${'●'.repeat(+s.int||0)}${'○'.repeat(5-(+s.int||0))}</small>`})),'Aucun symptôme noté.')}
+ <div class="gh"><h3>Rapport pour le médecin</h3></div><div class="card" style="padding:12px"><p class="hint" style="margin-top:0">Une page avec les courbes, les moyennes, les traitements et les symptômes, à imprimer ou enregistrer en PDF.</p><div class="acts">${[[30,'30 jours'],[90,'3 mois'],[180,'6 mois']].map(([k,l])=>`<button class="btn sm ghost" data-a="santeRep" data-id="${k}">${l}</button>`).join('')}</div></div>
+ <p class="hint">Les zones de couleur sont des repères indicatifs ; l’app ne pose aucun diagnostic. Unité de glycémie : ${glyU()==='mg'?'mg/dL':'g/L'} <button class="tl" data-a="glyU" style="font-weight:600">changer</button></p>`}
+/* formulaires */
+function fMes(it){const p=it.p||'tension',h=+nowTm().slice(0,2);if(!it.d)it.d=today();if(!it.tm)it.tm=nowTm();if(!it.ctx)it.ctx=p==='tension'?(h<12?'matin':'soir'):p==='gly'?'jeun':'';
+ const gv=it.v&&glyU()==='mg'?Math.round(it.v*100):it.v||'';
+ return sel('p','Paramètre',p,Object.entries(SP).map(([k,o])=>[k,o.l]))+`<div class="two">${inp('d','Date',it.d,'date','required')}${inp('tm','Heure',it.tm,'time')}</div>
+ <div data-p="tension" ${p==='tension'?'':'hidden'}><div class="three">${inp('sys','Systolique',it.sys||'','number','min="50" max="260" inputmode="numeric"')}${inp('dia','Diastolique',it.dia||'','number','min="30" max="160" inputmode="numeric"')}${inp('pul','Pouls',it.pul||'','number','min="30" max="220" inputmode="numeric"')}</div>${sel('ctxt','Moment',it.ctx&&['matin','soir','effort'].includes(it.ctx)?it.ctx:'matin',[['matin','Matin'],['soir','Soir'],['effort','Après effort']])}</div>
+ <div data-p="pouls" ${p==='pouls'?'':'hidden'}>${inp('vp','Pouls (bpm)',p==='pouls'?it.v||'':'','number','min="30" max="220" inputmode="numeric"')}</div>
+ <div data-p="poids" ${p==='poids'?'':'hidden'}>${inp('vw','Poids (kg)',p==='poids'?String(it.v||'').replace('.',','):'','text','inputmode="decimal" placeholder="Ex. 82,4"')}</div>
+ <div data-p="gly" ${p==='gly'?'':'hidden'}>${inp('vg','Glycémie ('+(glyU()==='mg'?'mg/dL':'g/L')+')',p==='gly'?String(gv).replace('.',','):'','text',glyU()==='mg'?'inputmode="numeric" placeholder="Ex. 98"':'inputmode="decimal" placeholder="Ex. 0,98"')}${sel('ctxg','Moment',it.ctx&&['jeun','post','hasard'].includes(it.ctx)?it.ctx:'jeun',[['jeun','À jeun'],['post','2 h après repas'],['hasard','Au hasard']])}</div>
+ ${inp('note','Note',it.note||'','text','placeholder="Ex. après café, stress, bras gauche"')}`}
+function fMed(it){const mom=it.mom||['matin'],tms=it.tms||{};
+ return inp('t','Médicament',it.t,'text','required placeholder="Ex. Amlodipine"')+inp('dose','Dose',it.dose||'','text','placeholder="Ex. 5 mg, 1 comprimé"')+
+ `<fieldset><legend>Moments de prise</legend><div class="mgrid">${MOM.map(([k,l,t])=>`<div class="mrow"><label class="mck"><input type="checkbox" name="mom" value="${k}" ${mom.includes(k)?'checked':''}><span>${l}</span></label><input type="time" name="tm_${k}" value="${tms[k]||t}" aria-label="Heure ${l}"></div>`).join('')}</div></fieldset>
+ <div class="two">${inp('start','Début',it.start||today(),'date')}${inp('end','Fin (vide = en continu)',it.end||'','date')}</div>
+ <div class="two">${inp('stock','Stock (comprimés)',it.stock??'','number','min="0" inputmode="numeric"')}${inp('per','Comprimés par prise',it.per||1,'number','min="0.25" step="0.25" inputmode="decimal"')}</div>
+ ${area('note','Note',it.note||'',70)}${it.id&&get(it.id)?`<label class="chk"><input type="checkbox" name="arch" ${it.arch?'checked':''}> Traitement arrêté (archiver)</label>`:''}`}
+function fSym(it){if(!it.d)it.d=today();if(!it.tm)it.tm=nowTm();const prev=[...new Set(L('sym').map(s=>s.t).filter(Boolean))].slice(0,40);
+ return`<label><span>Ce que tu ressens</span><input name="t" value="${esc(it.t||'')}" required list="symdl" placeholder="Ex. mal de tête, vertiges"></label><datalist id="symdl">${prev.map(t=>`<option value="${esc(t)}">`).join('')}</datalist>
+ <fieldset><legend>Intensité</legend><div class="seg sintseg">${[1,2,3,4,5].map(n=>`<label class="${(+it.int||2)===n?'on':''}"><input type="radio" name="int" value="${n}" ${(+it.int||2)===n?'checked':''}>${n}</label>`).join('')}</div><p class="hint" style="margin:4px 0 0">1 léger · 5 très fort</p></fieldset>
+ <div class="two">${inp('d','Date',it.d,'date','required')}${inp('tm','Heure',it.tm,'time')}</div>${inp('dur','Durée',it.dur||'','text','placeholder="Ex. 2 h, toute la journée"')}${area('note','Note',it.note||'',70)}`}
+function saveSante(it,v,fd){const s=x=>(x||'').trim();
+ if(it.k==='mes'){const p=v.p;Object.assign(it,{p,d:v.d,tm:v.tm||'',note:s(v.note)});['sys','dia','pul','v','ctx'].forEach(k=>delete it[k]);
+  if(p==='tension'){if(!(+v.sys)||!(+v.dia)){toast('Indique la systolique et la diastolique');return false}Object.assign(it,{sys:+v.sys,dia:+v.dia,pul:+v.pul||'',ctx:v.ctxt})}
+  else if(p==='pouls'){if(!(+v.vp)){toast('Indique le pouls');return false}it.v=+v.vp}
+  else if(p==='poids'){const w=+String(v.vw).replace(',','.');if(!w){toast('Indique le poids');return false}it.v=w}
+  else{let g=+String(v.vg).replace(',','.');if(!g){toast('Indique la glycémie');return false}if(glyU()==='mg'||g>20)g=g/100;Object.assign(it,{v:Math.round(g*1000)/1000,ctx:v.ctxg})}return true}
+ if(it.k==='med'){const mom=fd?fd.getAll('mom'):[];if(!mom.length){toast('Choisis au moins un moment de prise');return false}const tms={};mom.forEach(m=>tms[m]=v['tm_'+m]||'');
+  const stock=v.stock===''?'':+v.stock;if(stock!==it.stock&&stock!=='')it.stockD=today();Object.assign(it,{t:s(v.t),dose:s(v.dose),mom,tms,start:v.start||'',end:v.end||'',stock,per:+v.per||1,note:s(v.note),arch:!!v.arch});return true}
+ if(it.k==='sym'){Object.assign(it,{t:s(v.t),int:+v.int||2,d:v.d,tm:v.tm||'',dur:s(v.dur),note:s(v.note)});return true}}
+/* rapport imprimable */
+function santeReport(days){const from=addD(today(),-days+1),to=today(),meds=L('med').filter(md=>(!md.end||md.end>=from)&&(!md.start||md.start<=to)),syms=L('sym').filter(s=>s.d>=from),cnt={};syms.forEach(s=>{cnt[s.t]=(cnt[s.t]||0)+1});
+ const sec=p=>mesOf(p).some(m=>m.d>=from)?`<h2>${SP[p].l}</h2>${sAvg(p,days)}${sChart(p,days)}`:'';
+ const html=`<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Suivi santé</title><style>
+ :root{--ln:#d3d9ea;--mu:#596489;--tl:#0d8288;--ye:#a8790a;--re:#d23f28;--bl:#4a58cf;--ink:#16203f}body{font:12px/1.4 system-ui,sans-serif;color:#16203f;margin:18mm 14mm}h1{font-size:19px;margin:0}h2{font-size:14px;margin:14px 0 4px}
+ .kpis{display:flex;gap:16px;margin:2px 0}.kpi span{display:block;color:#596489;font-size:10px}.kpi b{font-size:13px}svg{width:100%;max-height:150px}.hint{color:#596489;font-size:10px}table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #d3d9ea;padding:3px 4px;text-align:left}
+ @page{size:A4;margin:0}</style></head><body><h1>Suivi santé</h1><p class="hint">Du ${FS.format(pd(from))} au ${FS.format(pd(to))} · établi le ${FS.format(new Date())} · valeurs saisies par le patient</p>
+ ${['tension','pouls','poids','gly'].map(sec).join('')}
+ <h2>Traitements</h2>${meds.length?`<table><tr><th>Médicament</th><th>Dose</th><th>Prises</th><th>Période</th><th>Prises effectuées</th></tr>${meds.map(md=>{const r=medRate(md,days);return`<tr><td>${esc(md.t)}</td><td>${esc(md.dose||'')}</td><td>${(md.mom||[]).map(m=>(MOM.find(x=>x[0]===m)||[])[1]).join(', ')}</td><td>${md.start?FS.format(pd(md.start)):''}${md.end?' → '+FS.format(pd(md.end)):''}</td><td>${r!=null?r+' %':''}</td></tr>`}).join('')}</table>`:'<p class="hint">Aucun.</p>'}
+ <h2>Symptômes</h2>${syms.length?`<table><tr><th>Symptôme</th><th>Fois</th><th>Dernière</th><th>Intensité max</th></tr>${Object.entries(cnt).sort((a,b)=>b[1]-a[1]).map(([t,n])=>{const xs=syms.filter(s=>s.t===t);return`<tr><td>${esc(t)}</td><td>${n}</td><td>${FS.format(pd(xs.map(s=>s.d).sort().pop()))}</td><td>${Math.max(...xs.map(s=>+s.int||0))}/5</td></tr>`}).join('')}</table>`:'<p class="hint">Aucun.</p>'}
+ </body></html>`;
+ const fr=document.createElement('iframe');fr.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';document.body.appendChild(fr);fr.srcdoc=html;fr.onload=()=>{try{fr.contentWindow.focus();fr.contentWindow.print()}catch(e){toast('Impression indisponible ici')}setTimeout(()=>fr.remove(),60000)}}
+
 function vCap(){if(S.goal&&goalOf(S.goal))return vGoal(goalOf(S.goal));if(S.hab&&get(S.hab))return vHab(get(S.hab));
- const seg=`<div class="seg">${[['cap','Objectifs & habitudes'],['journal','Journal']].map(([k,l])=>`<button class="${(S.capt||'cap')===k?'on':''}" data-a="capt" data-id="${k}">${l}</button>`).join('')}</div>`;
+ const seg=`<div class="seg">${[['cap','Objectifs'],['journal','Journal'],['sante','Santé']].map(([k,l])=>`<button class="${(S.capt||'cap')===k?'on':''}" data-a="capt" data-id="${k}">${l}</button>`).join('')}</div>`;
+ if(S.capt==='sante')return top('Cap','Santé · mesures, traitements, symptômes')+seg+vSante();
  if(S.capt==='journal'){const jm=S.jm||today().slice(0,7),n=L('log').filter(l=>l.d&&l.d.slice(0,7)===jm&&nat(l)==='ref').length;return top('Cap',jFiltered()?'Journal · '+(S.jdos&&get(S.jdos)?'dossier « '+esc(dn(S.jdos))+' »':S.jtag?'#'+esc(S.jtag):'recherche')+', tous les mois':`Journal · ${n} réflexion${n>1?'s':''} en ${esc(monLbl(jm,{month:'long'}))}`)+seg+vJournal()}
  const hs=habits().filter(h=>!h.paused),gs=L('goal').filter(g=>g.status!=='atteint'&&g.status!=='abandonne').sort((a,b)=>(a.due||'9').localeCompare(b.due||'9')),act=gs.filter(g=>g.status!=='pause');
  const doneT=hs.filter(h=>{const c=hStats(h).today;return c!=='s'&&c>0}).length,old=L('goal').filter(g=>g.status==='atteint'||g.status==='abandonne');
@@ -1212,14 +1321,14 @@ function render(force){const m=$('#main'),a=document.activeElement;
 document.addEventListener('focusout',()=>setTimeout(()=>{if(S.pending&&!$('#main').contains(document.activeElement))render(true)},0));
 /* routing: drill-downs and dialogs add a history step, so the phone's back button walks back inside the app */
 function parseRoute(h){h=(h||'').replace(/-m$/,'');S.catId=null;S.acctId=null;S.goal=null;S.hab=null;
- if(h==='cap-journal'){S.view='cap';S.dos=null;S.capt='journal';return}if(h==='cap')S.capt='cap';
+ if(h==='cap-journal'){S.view='cap';S.dos=null;S.capt='journal';return}if(h==='cap-sante'){S.view='cap';S.dos=null;S.capt='sante';return}if(h==='cap')S.capt='cap';
  if(h.startsWith('cap-goal-')){S.view='cap';S.dos=null;S.goal=h.slice(9);return}if(h.startsWith('cap-hab-')){S.view='cap';S.dos=null;S.hab=h.slice(8);return}
  if(h.startsWith('finances-acct-')){S.view='finances';S.ft='comptes';S.acctId=h.slice(14);return}
  if(h.startsWith('dossier-')){S.view='dossiers';S.dos=h.slice(8)}
  else if(h.startsWith('finances-cat-')){S.view='finances';S.ft='cats';S.catId=h.slice(13)}
  else if(h.startsWith('finances-')){S.view='finances';S.ft=FT.some(x=>x[0]===h.slice(9))?h.slice(9):'apercu'}
  else if(VIEWS.some(x=>x[0]===h)){S.view=h;S.dos=null}else{S.view='aujourdhui';S.dos=null}}
-function hashFor(){if(S.view==='cap'&&S.goal)return'cap-goal-'+S.goal;if(S.view==='cap'&&S.hab)return'cap-hab-'+S.hab;if(S.view==='cap'&&S.capt==='journal')return'cap-journal';if(S.view==='dossiers'&&S.dos)return'dossier-'+S.dos;if(S.view==='finances')return S.ft==='comptes'&&S.acctId?'finances-acct-'+S.acctId:S.ft==='cats'&&S.catId?'finances-cat-'+S.catId:'finances-'+(S.ft||'apercu');return S.view}
+function hashFor(){if(S.view==='cap'&&S.goal)return'cap-goal-'+S.goal;if(S.view==='cap'&&S.hab)return'cap-hab-'+S.hab;if(S.view==='cap'&&S.capt==='journal')return'cap-journal';if(S.view==='cap'&&S.capt==='sante')return'cap-sante';if(S.view==='dossiers'&&S.dos)return'dossier-'+S.dos;if(S.view==='finances')return S.ft==='comptes'&&S.acctId?'finances-acct-'+S.acctId:S.ft==='cats'&&S.catId?'finances-cat-'+S.catId:'finances-'+(S.ft||'apercu');return S.view}
 function route(h,replace){const cur=location.hash.slice(1);if(cur===h){parseRoute(h);render(true);return}
  if(replace||!cur){try{history.replaceState(null,'','#'+h)}catch(e){}parseRoute(h);render(true);window.scrollTo(0,0);return}
  S.pushing=true;S.depth=(S.depth||0)+1;location.hash=h}
@@ -1253,6 +1362,9 @@ const curF=(n,v)=>sel(n,'Devise',v||'MAD',CURS.map(c=>[c,c]));
 const dl=(id,a)=>`<datalist id="${id}">${a.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`;
 function descendants(id){const out=new Set([id]);let added=true;while(added){added=false;for(const t of L('task'))if(t.par&&out.has(t.par)&&!out.has(t.id)){out.add(t.id);added=true}}return out}
 function formFor(it){switch(it.k){
+ case'mes':return fMes(it);
+ case'med':return fMed(it);
+ case'sym':return fSym(it);
  case'task':{const bad=descendants(it.id);return inp('t','Titre',it.t,'text','required')+`<div class="two">${inp('d','Échéance',it.d,'date')}${inp('tm','Heure',it.tm,'time')}</div>`+`<div class="two">${sel('dur','Durée prévue',String(it.dur||''),[['','—'],['15','15 min'],['30','30 min'],['45','45 min'],['60','1 h'],['90','1 h 30'],['120','2 h'],['180','3 h'],['240','4 h']])}<span></span></div>`+dosSel(it.dos)+
   sel('par','Sous-tâche de',it.par,[['','Aucune (tâche principale)'],...L('task').filter(t=>(!t.done||t.id===it.par)&&!bad.has(t.id)).sort((a,b)=>a.t.localeCompare(b.t)).map(t=>[t.id,t.t])])+
   sel('pr','Priorité',it.pr||2,[[1,'Prioritaire'],[2,'Normale'],[3,'Basse']])+recF(it.rec)+area('note','Notes',it.note,80)+
@@ -1297,6 +1409,8 @@ function formFor(it){switch(it.k){
 function openEdit(k,id,pre){const it=id?clone(get(id)):Object.assign({k,id:nid()},pre||{});if(!it)return;
  modal(`<form id="ef" class="form"><h2>${id?'Modifier':'Nouveau'} · ${K[it.k]}</h2>${formFor(it)}<div class="fa">${id?`<button type="button" class="btn ghost" data-a="del" data-id="${it.id}">Supprimer</button>`:''}<span class="sp"></span><button type="button" class="btn ghost" data-a="close">Annuler</button><button class="btn">Enregistrer</button></div></form>`);
  const f=$('#ef'),orig=[...(it.photos||[])];f.onsubmit=e=>{e.preventDefault();if(S.upl){toast('Patiente : une photo est en cours d’envoi');return}const fd=new FormData(e.target);if(saveForm(it,Object.fromEntries(fd),!!id,fd)!==false){if(!id&&it.k==='dos'&&get(it.id)&&S.view==='dossiers'&&!S.dos)closeThen(()=>{S.view='dossiers';S.dos=it.id;route(hashFor())});else close();const gone=orig.filter(p=>!(it.photos||[]).includes(p));if(gone.length&&window.claude&&window.claude.use)window.claude.use('assets').then(A=>{if(A)gone.forEach(p=>A.delete(p).catch(()=>{}))})}};
+ if(it.k==='mes'){const ps=f.querySelector('select[name=p]');ps.addEventListener('change',()=>f.querySelectorAll('[data-p]').forEach(x=>x.hidden=x.dataset.p!==ps.value))}
+ if(it.k==='sym')f.querySelectorAll('[name=int]').forEach(r=>r.onchange=()=>f.querySelectorAll('.sintseg label').forEach(x=>x.classList.toggle('on',x.querySelector('input').checked)));
  if(it.k==='log'){f.querySelectorAll('[name=nat]').forEach(r=>r.onchange=()=>{const ref=f.querySelector('[name=nat]:checked').value==='ref';f.querySelectorAll('.seg label').forEach(x=>x.classList.toggle('on',x.querySelector('input').checked));f.querySelectorAll('.ffait').forEach(x=>x.hidden=ref);$('#nath').textContent=ref?'Pensées, ressenti : reste dans le Journal, n’apparaît pas dans l’historique des dossiers.':'Événement, appel, démarche : apparaît aussi dans l’historique du dossier lié.'})}
  if(it.k==='log'||it.k==='note'){const drawPh=()=>{const b=$('#phs');if(b)b.innerHTML=(it.photos||[]).map((p,i)=>`<span class="ph"><img src="${blob(p)}" alt=""><button type="button" data-ph="${i}" aria-label="Retirer la photo">×</button></span>`).join('')+(S.upl?'<span class="hint">Envoi de la photo…</span>':'')};drawPh();
   f.addEventListener('click',e=>{const x=e.target.closest('[data-ph]');if(x){it.photos.splice(+x.dataset.ph,1);drawPh();return}const im=e.target.closest('.ph img');if(im){const v=document.createElement('div');v.className='phv';v.setAttribute('role','dialog');v.setAttribute('aria-label','Photo');v.innerHTML=`<img src="${im.src}" alt=""><button type="button" aria-label="Fermer">×</button>`;const k=ev=>{if(ev.key==='Escape'){ev.stopPropagation();shut()}},shut=()=>{v.remove();document.removeEventListener('keydown',k,true)};v.onclick=shut;document.addEventListener('keydown',k,true);document.body.appendChild(v);v.querySelector('button').focus()}});
@@ -1313,6 +1427,7 @@ function openEdit(k,id,pre){const it=id?clone(get(id)):Object.assign({k,id:nid()
   const tl=f.querySelector('[name=t]');if(it.k==='tx'&&!id)tl.addEventListener('change',()=>{const g=guess(tl.value);if(g.type&&g.type!==ty.value){ty.value=g.type;ty.onchange()}const cs=f.querySelector('[name=cid]');if(g.cid&&cs&&!cs.value)setCat(cs,g.cid);const as=f.querySelector('[name=acct]');if(g.acct&&as)as.value=g.acct})}}
 function saveForm(it,v,edit,fd){const rec=v.ru?{u:v.ru,n:Math.max(1,parseInt(v.rn)||1)}:null;const s=x=>(x||'').trim();
  switch(it.k){
+ case'mes':case'med':case'sym':if(saveSante(it,v,fd)===false)return false;break;
  case'task':if(edit&&!it.done&&(it.d||'')!==(v.d||'')&&it.d)(it.hist=it.hist||[]).push({from:it.d,to:v.d||null,at:Date.now()});
   Object.assign(it,{t:s(v.t),d:v.d||'',tm:v.tm||'',dur:+v.dur||'',dos:v.dos||'',par:v.par||'',pr:+v.pr||2,rec:rec,note:v.note||''});
   if(it.par&&!it.dos&&get(it.par))it.dos=get(it.par).dos||'';break;
@@ -1346,7 +1461,7 @@ function saveForm(it,v,edit,fd){const rec=v.ru?{u:v.ru,n:Math.max(1,parseInt(v.r
  case'rtx':{const ac=v.acct||'';if(v.type==='tr'&&(!ac||!v.acct2||ac===v.acct2)){toast('Choisis deux comptes différents');return false}Object.assign(it,{type:v.type,t:s(v.t),amt:+v.amt||0,next:v.next,acct:ac,acct2:v.type==='tr'?v.acct2:'',cid:v.type==='tr'?'':v.cid||'',rec:rec||{u:'m',n:1},end:v.end||'',mode:v.mode,paused:!!v.paused,dos:v.dos||''});put(it);processRec();if(!edit)toast('Opération récurrente enregistrée');return}
  case'dos':if(v.kind==='veh'&&!s(v.cat))v.cat='Véhicule';Object.assign(it,{veh:v.kind==='veh'?{model:s(v.vmodel),plate:s(v.vplate),fuel:v.vfuel,tank:+v.vtank||'',km0:+v.vkm0||'',d0:v.vd0||'',price:+v.vprice||'',buy:v.vbuy||'',kmBuy:v.vkmbuy===''||v.vkmbuy==null?'':+v.vkmbuy,value:v.vvalue===''||v.vvalue==null?'':+v.vvalue}:null,goal:v.goal||'',t:s(v.t),cat:s(v.cat),st:v.st,desc:v.desc||'',dl:v.dl||'',budget:+v.budget||'',ren:v.rnext||+v.ramt?{next:v.rnext||'',amt:+v.ramt||0,cur:v.rcur,inc:!!v.rinc,u:rec?rec.u:'',n:rec?rec.n:1,rem:v.rrem===''?15:+v.rrem,rate:v.rcur==='MAD'?'':(+v.rrate||''),cid:v.rcid||'',acct:v.racct||''}:null});
   if(it.st==='clos'&&!it.closedAt)it.closedAt=Date.now();break}
- put(it);if(it.k==='tx'&&it.v)vResetFromEnt(it);if(!edit)toast(it.k==='log'?(nat(it)==='ref'?'Réflexion enregistrée':'Fait enregistré'):K[it.k]+' enregistré'+(['task','note','tx','cat','habit','ech'].includes(it.k)?'e':''))}
+ put(it);if(it.k==='tx'&&it.v)vResetFromEnt(it);if(!edit)toast(it.k==='log'?(nat(it)==='ref'?'Réflexion enregistrée':'Fait enregistré'):K[it.k]+' enregistré'+(['task','note','tx','cat','habit','ech','mes'].includes(it.k)?'e':''))}
 
 /* ---------- actions ---------- */
 function toggle(id){const t=clone(get(id));if(!t)return;
@@ -1540,6 +1655,12 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  case'close':close();break;
  case'sbLink':{const l=window.registreCompte.setupLink();(navigator.share?navigator.share({title:'Registre',url:l}):navigator.clipboard.writeText(l).then(()=>toast('Lien copié'))).catch(()=>{navigator.clipboard&&navigator.clipboard.writeText(l).then(()=>toast('Lien copié'))});break}
  case'signOut':confirmBox('Se déconnecter de cet appareil ? Les données restent dans ta base.','Se déconnecter',()=>window.registreCompte&&window.registreCompte.signOut());break;
+ case'mesAdd':openEdit('mes',null,{p:id});break;
+ case'santeP':S.sp=id||null;render();window.scrollTo(0,0);break;
+ case'sper':S.sper=+id;render();break;
+ case'medTake':medToggle(id);break;
+ case'santeRep':santeReport(+id);break;
+ case'glyU':{const c=clone(get('cfg_sante')||{id:'cfg_sante',k:'cfg'});c.glyU=glyU()==='mg'?'gL':'mg';put(c);toast('Glycémie en '+(c.glyU==='mg'?'mg/dL':'g/L'));break}
  case'theme':S.theme=id;document.documentElement.dataset.theme=id;try{localStorage.setItem('registre.theme',id)}catch(e){}render();break;
  case'pday':S.pday=id;render();break;
  case'dhalf':S.dhalf=id;render();break;
