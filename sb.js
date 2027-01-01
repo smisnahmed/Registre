@@ -5,12 +5,14 @@
   'use strict';
   const CFG = 'registre.sb', CACHE = 'registre.sbcache', OUT = 'registre.sbout', CUR = 'registre.sbcursor';
   const rd = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d } catch (e) { return d } };
-  const wr = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch (e) { console.warn('cache plein', e) } };
+  let quotaWarned = 0;
+  const wr = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch (e) { console.warn('cache plein', e); if (Date.now() - quotaWarned > 60000) { quotaWarned = Date.now(); try { const t = document.createElement('div'); t.textContent = 'Stockage plein sur cet appareil : les modifications hors ligne risquent d’être perdues. Reste connecté le temps que tout soit envoyé.'; t.style.cssText = 'position:fixed;left:12px;right:12px;top:12px;z-index:9999;background:#d23f28;color:#fff;padding:12px 14px;border-radius:12px;font:600 14px system-ui'; document.body.appendChild(t); setTimeout(() => t.remove(), 8000) } catch (x) { } } } };
 
   let cfg = rd(CFG, null), client = null, uid = null, email = '';
   try { const m = location.hash.match(/^#sbcfg=([^&]+)/); if (m) { const c = JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(m[1]))))); if (c.url && c.key) { cfg = { url: c.url, key: c.key }; wr(CFG, cfg) } history.replaceState(null, '', location.pathname + '#aujourdhui') } } catch (e) { console.warn('lien de configuration illisible', e) }
   const items = new Map(Object.entries(rd(CACHE, {})));   // id -> data
   const out = new Map(Object.entries(rd(OUT, {})));       // id -> {data|null}
+  let flushSingle = false; const skipped = new Set();
   let cursor = rd(CUR, null), listeners = [], emitT = null, flushT = null, flushing = false, lastErr = '';
 
   /* ---------- petite interface (config + connexion) ---------- */
@@ -90,10 +92,10 @@
     if (rd('registre.sbuid', null) !== uid) { items.clear(); out.clear(); cursor = null; wr(CACHE, {}); wr(OUT, {}); wr(CUR, null); wr('registre.sbuid', uid) }
     postToken(session);
     client.auth.onAuthStateChange((ev, s) => { if (s) postToken(s); if (ev === 'SIGNED_OUT') location.reload() });
-    window.registreCompte = { email, setupLink: () => location.origin + location.pathname + '#sbcfg=' + encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(cfg))))), signOut: async () => { await client.auth.signOut(); localStorage.removeItem(CACHE); localStorage.removeItem(OUT); localStorage.removeItem(CUR); location.reload() } };
+    window.registreCompte = { email, setupLink: () => location.origin + location.pathname + '#sbcfg=' + encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(cfg))))), signOut: async () => { if (out.size) { await flush(); if (out.size && !confirm(out.size + ' modification(s) pas encore envoyée(s) seront perdues. Se déconnecter quand même ?')) return } try { if (window.caches) await caches.delete('registre-photos') } catch (e) { } await client.auth.signOut(); localStorage.removeItem(CACHE); localStorage.removeItem(OUT); localStorage.removeItem(CUR); location.reload() } };
     return uid;
   })();
-  ready.catch(e => { console.error(e) });
+  ready.catch(e => { console.error(e); if (/supabase-js/.test(String(e && e.message))) whenBody().then(() => { const o = overlay(`<h2>Connexion nécessaire</h2><p>Au premier lancement sur cet appareil, Registre doit télécharger sa bibliothèque de synchronisation. Vérifie ta connexion internet puis réessaie.</p><div class="row"><button class="pr" id="sbretry">Réessayer</button></div>`); o.querySelector('#sbretry').onclick = () => location.reload() }) });
 
   function postToken(s) {
     if (navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.controller.postMessage({ type: 'auth', token: s.access_token, url: cfg.url, key: cfg.key });
@@ -121,10 +123,11 @@
       listeners.forEach(l => { try { l.next(snap) } catch (e) { console.error(e) } });
     }, fromCache === 'now' ? 0 : 120);
   }
-  function apply(row) {
-    if (!row || !row.id || out.has(row.id)) return false;      // une modification locale en attente l'emporte
+  function apply(row, fromPull) {
+    if (!row || !row.id) return false;
+    if (fromPull && row.updated_at && (!cursor || row.updated_at > cursor)) cursor = row.updated_at;
+    if (out.has(row.id)) { console.info('version distante ignorée : modification locale en attente', row.id); return false }   // la modification locale en attente l'emporte
     if (row.deleted || row.data == null) items.delete(row.id); else items.set(row.id, row.data);
-    if (row.updated_at && (!cursor || row.updated_at > cursor)) cursor = row.updated_at;
     return true;
   }
   /* jeton de session : le rafraîchir s'il a expiré pendant que l'app dormait */
@@ -141,15 +144,16 @@
   async function pull() {
     if (!client || !uid || !navigator.onLine) return false;
     await fresh();
-    let changed = false, from = cursor;
-    for (let page = 0; page < 200; page++) {
-      let q = client.from('items').select('id,data,deleted,updated_at').eq('user_id', uid).order('updated_at', { ascending: true }).limit(1000);
-      if (from) q = q.gt('updated_at', from);
+    let changed = false, from = cursor, fromId = null;
+    for (let page = 0; page < 500; page++) {
+      let q = client.from('items').select('id,data,deleted,updated_at').eq('user_id', uid).order('updated_at', { ascending: true }).order('id', { ascending: true }).limit(1000);
+      if (from && fromId) q = q.or(`updated_at.gt."${from}",and(updated_at.eq."${from}",id.gt."${fromId}")`);
+      else if (from) q = q.gte('updated_at', from);
       const { data, error } = await q;
       if (error) { console.warn(error); if (isJwt(error) && page === 0 && await fresh(true)) { page--; continue } return changed }
-      data.forEach(r => { if (apply(r)) changed = true });
+      data.forEach(r => { if (apply(r, true)) changed = true });
       if (data.length < 1000) break;
-      from = data[data.length - 1].updated_at;
+      from = data[data.length - 1].updated_at; fromId = data[data.length - 1].id;
     }
     wr(CACHE, Object.fromEntries(items)); wr(CUR, cursor);
     return changed;
@@ -170,17 +174,20 @@
   }
   async function flush() {
     if (flushing || !client || !uid || !out.size || !navigator.onLine) { status(); return }
-    flushing = true; let ok = false;
+    flushing = true; let ok = false, single = flushSingle;
     try {
       await fresh();
-      const batch = [...out.entries()].slice(0, 400);
+      const batch = [...out.entries()].filter(([id]) => !skipped.has(id)).slice(0, single ? 1 : 400);
+      if (!batch.length) { lastErr = skipped.size + ' élément(s) refusé(s) par la base'; return }
       const rows = batch.map(([id, o]) => ({ user_id: uid, id, data: o.data, deleted: o.data == null }));
       let { error } = await client.from('items').upsert(rows, { onConflict: 'user_id,id' });
       if (error && isJwt(error) && await fresh(true)) ({ error } = await client.from('items').upsert(rows, { onConflict: 'user_id,id' }));
-      if (error) throw error;
+      if (error && !single && batch.length > 1 && /^(22|23)/.test(String(error.code || ''))) { flushSingle = true; flushing = false; setTimeout(flush, 50); return }
+      if (error && single && /^(22|23)/.test(String(error.code || ''))) { console.warn('élément refusé par la base', batch[0][0], error); skipped.add(batch[0][0]); flushSingle = false; error = null }
+      else if (error) throw error;
       ok = true;
-      lastErr = '';
-      batch.forEach(([id, o]) => { if (out.get(id) === o) out.delete(id) });
+      lastErr = skipped.size ? skipped.size + ' élément(s) refusé(s) par la base' : '';
+      batch.forEach(([id, o]) => { if (out.get(id) === o && !skipped.has(id)) out.delete(id) });
       wr(OUT, Object.fromEntries(out));
     } catch (e) { console.warn('envoi reporté', e); lastErr = String((e && (e.message || e.details || e.code)) || e).slice(0, 140); setTimeout(flush, 15000) }
     finally { flushing = false; status(); if (ok && out.size) setTimeout(flush, 50) }
