@@ -57,9 +57,14 @@ button{cursor:pointer;background:none;border:0;padding:0}
 .stab{width:100%;border-collapse:collapse;margin-top:12px;font-size:13px;font-variant-numeric:tabular-nums}.stab th{font-weight:600;color:var(--mu);font-size:11.5px;text-align:right;padding:6px 4px;border-bottom:1px solid var(--ln)}.stab td{text-align:right;padding:7px 4px;border-bottom:1px solid var(--ln)}.stab th:first-child,.stab td:first-child{text-align:left}.stab tbody tr{cursor:pointer}.stab tfoot td{font-weight:700;border-bottom:0}.stab .red{color:var(--re)}.stab .tl{color:var(--tl)}
 .sline{width:100%;display:block}.sline text{font-size:9px;fill:var(--mu)}.slg{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;font-size:12.5px}.slg span{display:flex;align-items:center;gap:6px}.slg i{width:10px;height:10px;border-radius:3px;display:inline-block}
 .sopsh{display:flex;align-items:center;gap:10px;margin:-2px 2px 8px}.sopsh .mu{flex:1}.dleg .row.on{background:var(--s2);border-radius:10px}.cats button.row{width:100%;text-align:left}
-.hvdk .kpi>small{display:block;font-size:11.5px;margin-top:2px}.hvdh{font-size:13px;font-weight:600;display:flex;justify-content:space-between;margin-bottom:6px}.hvdh .mu{font-weight:500;font-size:11.5px}
+.hvdk .kpi>small{display:block}.hvdk .kpi>small.zk{font-size:12px;font-weight:600;margin-top:2px}.hvdk .kpi>small.mu{display:block;font-size:11.5px;margin-top:2px}.hvdh{font-size:13px;font-weight:600;display:flex;justify-content:space-between;margin-bottom:6px}.hvdh .mu{font-weight:500;font-size:11.5px}
 .hvdb{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:3px;height:120px}.hvdc{display:flex;flex-direction:column;min-width:0}.hvdv{font-size:8.5px;color:var(--mu);text-align:center;white-space:nowrap;overflow:hidden;height:12px}.hvdt{flex:1;position:relative;display:flex;align-items:flex-end;justify-content:center}.hvdt i{width:70%;max-width:16px;border-radius:3px 3px 0 0;min-height:1px}.hvdt em{position:absolute;left:0;right:0;border-top:1px dashed var(--mu);opacity:.5}.hvdl{font-size:10px;color:var(--mu);text-align:center;margin-top:3px}
 .hvds{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:8px;font-size:12px}.hvds span{display:flex;align-items:center;gap:5px}.hvds i{width:9px;height:9px;border-radius:2px;display:inline-block}
+.sref{margin:0 0 10px;display:flex;flex-wrap:wrap;gap:6px}.sref .chip{cursor:pointer;padding:6px 11px}.sref .chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.sevt{margin-top:0}.sevm{margin:10px 0 0;font-size:13.5px}.zbar{display:flex;height:12px;border-radius:6px;overflow:hidden;margin:12px 0 8px;background:var(--s2)}.zbar i{display:block;height:100%}
+.zleg{display:flex;flex-direction:column;gap:5px;font-size:13px}.zleg span{display:flex;align-items:center;gap:8px}.zleg i,.zsr i{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}.zleg b{min-width:40px}
+.zsq{width:100%;max-width:340px;display:block;margin:14px auto 4px}.zsq text{font-size:10px;fill:var(--mu)}
+.zscale{margin-top:12px;border-top:1px solid var(--ln);padding-top:10px;font-size:13px}.zscale summary{cursor:pointer;font-weight:600;color:var(--tl);min-height:32px;display:flex;align-items:center}.zsr{display:flex;align-items:center;gap:8px;padding:4px 0}.zsr span:nth-child(2){flex:1}.zsh{font-weight:600;margin:8px 0 2px;font-size:12.5px;color:var(--mu)}
 </style>
 </head>
 <body>
@@ -1100,12 +1105,66 @@ const glyFmt=v=>glyU()==='mg'?Math.round(v*100)+' mg/dL':String((+v).toFixed(2))
 const nowTm=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())};
 const mesOf=p=>L('mes').filter(m=>m.p===p||(p==='pouls'&&m.p==='tension'&&+m.pul)).sort((a,b)=>(a.d+(a.tm||'')).localeCompare(b.d+(b.tm||'')));
 const mesVal=(m,p)=>p==='pouls'?(m.p==='tension'?+m.pul:+m.v):p==='tension'?+m.sys:+m.v;
-/* repères (à titre indicatif) */
-function sZone(p,m){
- if(p==='tension'){const s=+m.sys,d=+m.dia;return s>=140||d>=90?['red','Élevée']:s>=120||d>=70?['ye','Au-dessus de l’optimal']:['tl','Optimale']}
- if(p==='pouls'){const v=mesVal(m,'pouls');return v<50||v>100?['ye','Hors repère']:['tl','Dans le repère']}
- if(p==='gly'){const v=+m.v,post=m.ctx==='post';return post?(v>=2?['red','Élevée']:v>=1.4?['ye','Au-dessus du repère']:['tl','Dans le repère']):(v>=1.26?['red','Élevée']:v>=1.0?['ye','Au-dessus du repère']:v<0.7?['ye','Basse']:['tl','Dans le repère'])}
- return['mu','']}
+/* référentiels de normalité (à titre indicatif) */
+const ZC={low:'#4f9fe0',ok:'#34a86b',ok2:'#8cc152',warn:'#f2c230',high:'#f39a3d',vhigh:'#ea5f48',crit:'#c9304f'};
+const ZCL={low:'bl',ok:'tl',ok2:'tl',warn:'ye',high:'red',vhigh:'red',crit:'red'};
+/* tension : catégories [libellé, couleur, sys min, dia min] ; la catégorie retenue est la plus haute atteinte par sys OU dia (sauf "and" = les deux) */
+const REFS={
+ tension:{def:'esh',list:{
+  esh:{l:'ESH 2023',src:'Société européenne d’hypertension 2023 (mesure au cabinet)',c:[['Optimale','ok',0,0],['Normale','ok2',120,80],['Normale haute','warn',130,85],['HTA grade 1','high',140,90],['HTA grade 2','vhigh',160,100],['HTA grade 3','crit',180,110]]},
+  esc24:{l:'ESC 2024',src:'Société européenne de cardiologie 2024 (mesure au cabinet)',c:[['Non élevée','ok',0,0],['Élevée','warn',120,70],['Hypertension','high',140,90]]},
+  aha:{l:'AHA 2017/2025',src:'American Heart Association / ACC',c:[['Normale','ok',0,0],['Élevée','warn',120,999],['HTA stade 1','high',130,80],['HTA stade 2','vhigh',140,90],['Crise hypertensive','crit',181,121]]},
+  nice:{l:'NICE 2019 cabinet',src:'NICE NG136, mesure au cabinet',c:[['Normale','ok',0,0],['HTA stade 1','warn',140,90],['HTA stade 2','high',160,100],['HTA sévère','crit',180,120]]},
+  niced:{l:'NICE 2019 domicile',src:'NICE NG136, automesure à domicile (moyenne)',c:[['Normale','ok',0,0],['HTA stade 1','warn',135,85],['HTA stade 2','high',150,95],['HTA sévère','crit',180,120]]}}},
+ pouls:{def:'std',list:{std:{l:'Adulte au repos',src:'Repères usuels (AHA) : 60–100 bpm au repos ; plus bas chez les sportifs',b:[['Très basse','high',0],['Basse','low',40],['Normale','ok',60],['Élevée','high',101]]}}},
+ gly:{def:'ada',list:{
+  ada:{l:'ADA',src:'American Diabetes Association (g/L). Un diagnostic demande une confirmation au laboratoire.',ctx:{jeun:[['Hypoglycémie sévère','crit',0],['Hypoglycémie','high',.54],['Normale','ok',.70],['Prédiabète','warn',1.00],['Diabète probable','vhigh',1.26]],post:[['Hypoglycémie','high',0],['Normale','ok',.70],['Intolérance','warn',1.40],['Diabète probable','vhigh',2.00]],hasard:[['Hypoglycémie','high',0],['Dans le repère','ok',.70],['Élevée','warn',1.40],['Très élevée','vhigh',2.00]]}},
+  oms:{l:'OMS',src:'Organisation mondiale de la santé (g/L). Un diagnostic demande une confirmation au laboratoire.',ctx:{jeun:[['Hypoglycémie','high',0],['Normale','ok',.70],['Hyperglycémie modérée','warn',1.10],['Diabète probable','vhigh',1.26]],post:[['Hypoglycémie','high',0],['Normale','ok',.70],['Intolérance','warn',1.40],['Diabète probable','vhigh',2.00]],hasard:[['Hypoglycémie','high',0],['Dans le repère','ok',.70],['Élevée','warn',1.40],['Très élevée','vhigh',2.00]]}}}},
+ poids:{def:'oms',list:{oms:{l:'IMC (OMS)',src:'Indice de masse corporelle = poids / taille², classes de l’OMS',b:[['Insuffisance pondérale','low',0],['Normal','ok',18.5],['Surpoids','warn',25],['Obésité I','high',30],['Obésité II','vhigh',35],['Obésité III','crit',40]]}}},
+ spo2:{def:'std',list:{std:{l:'SpO₂',src:'Repères usuels au repos',b:[['Très basse','crit',0],['Basse','warn',91],['Normale','ok',95]]}}},
+ sleep:{def:'aasm',list:{aasm:{l:'AASM',src:'Académie américaine de médecine du sommeil : 7 h ou plus par nuit chez l’adulte',b:[['Insuffisant','high',0],['Limite','warn',6],['Recommandé','ok',7],['Long','ok2',9.01]]}}},
+ steps:{def:'tl',list:{tl:{l:'Tudor-Locke',src:'Classes d’activité par pas quotidiens (Tudor-Locke)',b:[['Sédentaire','high',0],['Peu actif','warn',5000],['Assez actif','ok2',7500],['Actif','ok',10000]]}}}};
+const scfg=()=>get('cfg_sante')||{};
+const refKey=p=>{const R=REFS[p];if(!R)return null;const k=(scfg().ref||{})[p];return R.list[k]?k:R.def};
+const refOf=p=>REFS[p]&&REFS[p].list[refKey(p)];
+const bandIdx=(b,v)=>{let i=0;b.forEach((x,j)=>{if(v>=x[2])i=j});return i};
+const glyCtx=m=>m.ctx==='post'?'post':m.ctx==='jeun'?'jeun':'hasard';
+const bmi=v=>{const h=+scfg().h;return h>0?v/((h/100)**2):null};
+/* renvoie [classe, libellé, couleur, indice, catégories] */
+function zoneOf(p,v,m){const r=refOf(p);if(!r)return['mu','','',-1,[]];
+ if(p==='tension'){const s=+m.sys,d=+m.dia;let i=0;r.c.forEach((c,j)=>{if(j&&(s>=c[2]||d>=c[3]))i=j});const c=r.c[i];return[ZCL[c[1]],c[0],ZC[c[1]],i,r.c]}
+ let b=r.b;if(p==='gly')b=r.ctx[glyCtx(m||{})];if(p==='poids'){v=bmi(v);if(v==null)return['mu','','',-1,b]}
+ const i=bandIdx(b,v),c=b[i];return[ZCL[c[1]],c[0],ZC[c[1]],i,b]}
+function sZone(p,m){const z=zoneOf(p,mesVal(m,p),m);return[z[0],z[1],z[2]]}
+const ZTX={'#f2c230':'#a47c00','#8cc152':'#5f8f22','#f39a3d':'#c86a10'};const zTag=z=>z[1]?`<small style="color:${ZTX[z[2]]||z[2]};font-weight:600">${esc(z[1])}</small>`:'';
+/* bloc Évaluation */
+function sEval(p,days){const from=addD(today(),-days+1),xs=mesOf(p).filter(m=>m.d>=from),R=REFS[p],r=refOf(p);if(!r)return'';
+ const pick=Object.keys(R.list).length>1?`<div class="chips sref">${Object.entries(R.list).map(([k,x])=>`<button class="chip${k===refKey(p)?' on':''}" data-a="sref" data-id="${p}|${k}">${esc(x.l)}</button>`).join('')}</div>`:'';
+ let needH='';if(p==='poids'&&!(+scfg().h>0))needH=`<p class="hint" style="margin:0 0 8px">Indique ta taille pour calculer l’IMC. <button class="tl" data-a="sHeight" style="font-weight:600">Saisir la taille</button></p>`;
+ if(!xs.length)return`<h3>Évaluation</h3><div class="card" style="padding:12px">${pick}${needH}<p class="hint" style="margin:0">Aucune mesure sur la période.</p>${sScale(p)}</div>`;
+ const vals=xs.map(m=>mesVal(m,p)),st=a=>[Math.min(...a),a.reduce((s,x)=>s+x,0)/a.length,Math.max(...a)],fm=v=>p==='gly'?glyFmt(v):p==='poids'?v.toFixed(1).replace('.',','):String(Math.round(v));
+ const rows=p==='tension'?[['Systolique',st(xs.map(m=>+m.sys))],['Diastolique',st(xs.map(m=>+m.dia))]]:[[SP[p].l,st(vals)]].concat(p==='poids'&&bmi(1)?[['IMC',st(vals.map(bmi))]]:[]);
+ const tab=`<table class="stab sevt"><thead><tr><th></th><th>Min</th><th>Moy.</th><th>Max</th></tr></thead><tbody>${rows.map(([l,s])=>`<tr><td>${l}</td>${s.map((v,i)=>`<td${i===1?' style="font-weight:700"':''}>${esc(l==='IMC'?v.toFixed(1).replace('.',','):fm(v))}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+ const zs=xs.map(m=>zoneOf(p,mesVal(m,p),m)).filter(z=>z[3]>=0),cnt={};zs.forEach(z=>{const k=z[1];cnt[k]=cnt[k]||{n:0,c:z[2],i:z[3]};cnt[k].n++});
+ const dist=Object.entries(cnt).sort((a,b)=>a[1].i-b[1].i),N=zs.length;
+ const bar=N?`<div class="zbar">${dist.map(([l,o])=>`<i style="width:${o.n/N*100}%;background:${o.c}" title="${esc(l)}"></i>`).join('')}</div><div class="zleg">${dist.map(([l,o])=>`<span><i style="background:${o.c}"></i><b>${Math.round(o.n/N*100)} %</b> ${esc(l)}</span>`).join('')}</div>`:'';
+ const avgZ=p==='tension'?zoneOf(p,0,{sys:rows[0][1][1],dia:rows[1][1][1]}):p==='gly'?null:zoneOf(p,rows[0][1][1],{});
+ return`<h3>Évaluation</h3><div class="card" style="padding:12px">${pick}${needH}${tab}${avgZ&&avgZ[1]?`<p class="sevm">Moyenne de la période : ${zTag(avgZ)}</p>`:''}${bar}${p==='tension'?sSquare(xs):''}${sScale(p)}</div>`}
+function sScale(p){const r=refOf(p),u=p==='gly'?(glyU()==='mg'?' mg/dL':' g/L'):'';let h='';
+ const g=v=>p==='gly'?(glyU()==='mg'?Math.round(v*100):String(v.toFixed(2)).replace('.',',')):p==='sleep'?String(v).replace('.',',')+' h':new Intl.NumberFormat('fr-FR').format(v);
+ const list=(b,un)=>b.map((c,i)=>{const nx=b[i+1];return`<div class="zsr"><i style="background:${ZC[c[1]]}"></i><span>${esc(c[0])}</span><span class="mu">${i===0?'< '+g(nx[2]):nx?g(c[2])+' – '+g(nx[2]):'≥ '+g(c[2])}${un||''}</span></div>`}).join('');
+ if(p==='tension')h=r.c.map((c,i)=>{const nx=r.c[i+1];const lim=i===0?`< ${nx[2]}/${nx[3]>900?'—':nx[3]}`:`≥ ${c[2]}${c[3]<900?' ou ≥ '+c[3]:''}`;return`<div class="zsr"><i style="background:${ZC[c[1]]}"></i><span>${esc(c[0])}</span><span class="mu">${lim} mmHg</span></div>`}).join('')+(refKey(p)==='aha'?'<p class="hint" style="margin:4px 0 0">AHA : « Élevée » = systolique 120–129 et diastolique < 80.</p>':'');
+ else if(p==='gly')h=[['jeun','À jeun'],['post','2 h après repas'],['hasard','Au hasard']].map(([k,l])=>`<div class="zsh">${l}</div>`+list(r.ctx[k],u)).join('');
+ else h=list(r.b,p==='poids'?' (IMC)':p==='pouls'?' bpm':p==='spo2'?' %':'');
+ return`<details class="zscale"><summary>Référentiel : ${esc(r.l)}</summary>${h}<p class="hint" style="margin:6px 0 0">${esc(r.src)}. Repères indicatifs : l’app ne pose pas de diagnostic, parles-en à ton médecin.</p></details>`}
+function sSquare(xs){const r=refOf('tension'),W=300,H=220,L=34,B=22,T=6,R=6,dmax=125,smax=200,dmin=40,smin=70,X=d=>L+(Math.min(d,dmax)-dmin)/(dmax-dmin)*(W-L-R),Y=s=>T+(1-(Math.min(s,smax)-smin)/(smax-smin))*(H-T-B);
+ let g='';const n=r.c.length;for(let i=n-1;i>=0;i--){const c=r.c[i],up=r.c.slice(i+1),dx=up.length?X(Math.min(dmax,...up.map(u=>u[3]))):W-R,sy=up.length?Y(Math.min(...up.map(u=>u[2]))):T;
+  g+=`<rect x="${L}" y="${sy.toFixed(1)}" width="${(dx-L).toFixed(1)}" height="${(H-B-sy).toFixed(1)}" fill="${ZC[c[1]]}" opacity=".55" stroke="#fff" stroke-width="1.5"/>`}
+ [90,110].forEach(d=>g+=`<text x="${X(d)}" y="${H-7}" text-anchor="middle">${d}</text>`);[100,140,180].forEach(s=>g+=`<text x="${L-4}" y="${Y(s)+3}" text-anchor="end">${s}</text>`);
+ g+=`<text x="${L-4}" y="${H-7}" text-anchor="end">SYS</text><text x="${W-R}" y="${H-7}" text-anchor="end">DIA</text>`;
+ g+=xs.map(m=>`<circle cx="${X(Math.max(+m.dia,dmin)).toFixed(1)}" cy="${Y(Math.max(+m.sys,smin)).toFixed(1)}" r="4" fill="#fff" stroke="#333" stroke-opacity=".5"><title>${esc(FS.format(pd(m.d))+' · '+m.sys+'/'+m.dia)}</title></circle>`).join('');
+ return`<svg viewBox="0 0 ${W} ${H}" class="zsq" role="img" aria-label="Mesures placées dans les zones du référentiel">${g}</svg>`}
+
 const mesTxt=(m,p=m.p)=>p==='tension'?`${m.sys}/${m.dia}${+m.pul?' · '+m.pul+' bpm':''}`:p==='gly'?glyFmt(+m.v):p==='poids'?String(+m.v).replace('.',',')+' kg':mesVal(m,p)+' bpm';
 /* prises de médicaments */
 const mlogId=(id,d)=>'ml_'+id+'_'+d.slice(0,4)+d.slice(5,7);
@@ -1123,13 +1182,13 @@ function sChart(p,days){const to=today(),from=addD(to,-days+1),xs=mesOf(p).filte
  let lo=Math.min(...vals),hi=Math.max(...vals);if(p==='tension'){lo=Math.min(lo,60);hi=Math.max(hi,150)}if(p==='gly'){lo=Math.min(lo,.6);hi=Math.max(hi,1.5)}if(p==='pouls'){lo=Math.min(lo,50);hi=Math.max(hi,105)}const pad_=(hi-lo)*.1||1;lo-=pad_;hi+=pad_;
  const Y=v=>8+(1-(v-lo)/(hi-lo))*(H-24);let g='';
  const band=(a,b,c,o)=>{const y1=Y(Math.min(b,hi)),y2=Y(Math.max(a,lo));if(y2>y1)g+=`<rect x="${P}" y="${y1.toFixed(1)}" width="${W-P-8}" height="${(y2-y1).toFixed(1)}" fill="${c}" opacity="${o}"/>`};
- if(p==='tension'){band(140,400,'var(--re)',.08);band(120,140,'var(--ye)',.08);band(90,140,'var(--re)',.0)}
- if(p==='gly'){band(.7,1.0,'var(--tl)',.1)}if(p==='pouls'){band(60,100,'var(--tl)',.1)}
+ if(p==='tension'){const rc=refOf('tension').c;rc.forEach((c,i)=>{if(i)band(c[2],rc[i+1]?rc[i+1][2]:400,ZC[c[1]],.1)})}
+ if(p==='gly'){const rb=refOf('gly').ctx.jeun,i=rb.findIndex(x=>x[1]==='ok');band(rb[i][2],rb[i+1][2],ZC.ok,.1)}if(p==='pouls'){band(60,100,ZC.ok,.1)}
  const ticks=[lo+pad_,(lo+hi)/2,hi-pad_];ticks.forEach(t=>{const y=Y(t);g+=`<line x1="${P}" y1="${y}" x2="${W-8}" y2="${y}" stroke="var(--ln)"/><text x="${P-4}" y="${y+3}" text-anchor="end" font-size="9" fill="var(--mu)">${p==='gly'?(+t).toFixed(2).replace('.',','):Math.round(t)}</text>`});
  const line=(f,c)=>{const pts=xs.map(m=>[X(m.d),Y(f(m))]);g+=`<polyline points="${pts.map(q=>q.map(n=>n.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="${c}" stroke-width="1.8" opacity=".85"/>`+pts.map((q,i)=>`<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="3" fill="${c}"><title>${esc(FS.format(pd(xs[i].d))+' '+(xs[i].tm||'')+' · '+mesTxt(xs[i],p))}</title></circle>`).join('')};
  if(p==='tension'){line(m=>+m.sys,'var(--re)');line(m=>+m.dia,'var(--bl)')}else if(p==='gly'){const pts=xs.map(m=>`<circle cx="${X(m.d).toFixed(1)}" cy="${Y(+m.v).toFixed(1)}" r="3.5" fill="${m.ctx==='post'?'var(--ye)':m.ctx==='jeun'?'var(--tl)':'var(--mu)'}"><title>${esc(FS.format(pd(m.d))+' · '+(SCTX[m.ctx]||'')+' · '+glyFmt(+m.v))}</title></circle>`);g+=pts.join('')}else line(m=>mesVal(m,p),'var(--tl)');
  g+=`<text x="${P}" y="${H-2}" font-size="9" fill="var(--mu)">${esc(FS.format(pd(from)))}</text><text x="${W-8}" y="${H-2}" text-anchor="end" font-size="9" fill="var(--mu)">${esc(FS.format(pd(to)))}</text>`;
- return`<svg viewBox="0 0 ${W} ${H}" class="schart" role="img" aria-label="Courbe ${SP[p].l}">${g}</svg>`+(p==='tension'?`<p class="hint lgd"><span style="color:var(--re)">● systolique</span> <span style="color:var(--bl)">● diastolique</span> · zones : repères européens (ESC), à titre indicatif</p>`:p==='gly'?`<p class="hint lgd"><span style="color:var(--tl)">● à jeun</span> <span style="color:var(--ye)">● après repas</span> <span>● au hasard</span></p>`:'')}
+ return`<svg viewBox="0 0 ${W} ${H}" class="schart" role="img" aria-label="Courbe ${SP[p].l}">${g}</svg>`+(p==='tension'?`<p class="hint lgd"><span style="color:var(--re)">● systolique</span> <span style="color:var(--bl)">● diastolique</span> · zones : ${esc(refOf('tension').l)}, à titre indicatif</p>`:p==='gly'?`<p class="hint lgd"><span style="color:var(--tl)">● à jeun</span> <span style="color:var(--ye)">● après repas</span> <span>● au hasard</span></p>`:'')}
 function sAvg(p,days){const from=addD(today(),-days+1),xs=mesOf(p).filter(m=>m.d>=from);if(!xs.length)return'';
  const avg=(arr,f)=>arr.length?arr.reduce((s,m)=>s+f(m),0)/arr.length:null;
  if(p==='tension'){const by=c=>xs.filter(m=>(m.ctx||((m.tm||'')<'12:00'?'matin':'soir'))===c),f=a=>a.length?`${Math.round(avg(a,m=>+m.sys))}/${Math.round(avg(a,m=>+m.dia))}`:'—';return`<div class="kpis"><div class="kpi"><span>Moyenne matin</span><b>${f(by('matin'))}</b></div><div class="kpi"><span>Moyenne soir</span><b>${f(by('soir'))}</b></div><div class="kpi"><span>Mesures</span><b>${xs.length}</b></div></div>`}
@@ -1138,12 +1197,13 @@ function sAvg(p,days){const from=addD(today(),-days+1),xs=mesOf(p).filter(m=>m.d
  return`<div class="kpis"><div class="kpi"><span>Moyenne</span><b>${p==='poids'?a.toFixed(1).replace('.',',')+' kg':Math.round(a)+' bpm'}</b></div><div class="kpi"><span>Évolution</span><b>${(last-first>=0?'+':'−')+Math.abs(last-first).toFixed(p==='poids'?1:0).replace('.',',')}</b></div><div class="kpi"><span>Mesures</span><b>${xs.length}</b></div></div>`}
 /* vue */
 function sCard(p){const xs=mesOf(p),m=xs[xs.length-1];if(!m)return`<button class="scard" data-a="mesAdd" data-id="${p}"><span class="mu">${SP[p].l}</span><b class="mu">+ Ajouter</b></button>`;
- const z=sZone(p,m);return`<button class="scard" data-a="santeP" data-id="${p}"><span class="mu">${SP[p].l}</span><b>${esc(mesTxt(m,p))}</b><small class="${z[0]}">${esc(z[1])}</small><small class="mu">${esc(rel(m.d))}${m.tm?' · '+m.tm:''}</small></button>`}
+ const z=sZone(p,m);return`<button class="scard" data-a="santeP" data-id="${p}"><span class="mu">${SP[p].l}</span><b>${esc(mesTxt(m,p))}</b>${zTag(z)}<small class="mu">${esc(rel(m.d))}${m.tm?' · '+m.tm:''}</small></button>`}
 function vSanteP(p){const per=S.sper||30,xs=mesOf(p).slice().reverse();
  return`<div class="gh"><button class="tl" data-a="santeP" data-id="" style="min-height:40px;font-weight:600">‹ Santé</button><button class="btn sm" data-a="mesAdd" data-id="${p}">+ ${SP[p].l}</button></div>
  <h2 style="margin:4px 0 8px">${SP[p].l}</h2><div class="seg">${[[30,'30 jours'],[90,'3 mois'],[365,'1 an']].map(([k,l])=>`<button class="${per===k?'on':''}" data-a="sper" data-id="${k}">${l}</button>`).join('')}</div>
  ${sAvg(p,per)}<div class="card" style="padding:10px">${sChart(p,per)}</div>
- <div class="gh"><h3>Toutes les mesures</h3></div>${card(xs.slice(0,60).map(m=>{const z=sZone(p,m);return row({a:'edit',id:m.id,title:esc(mesTxt(m,p)),meta:[FS.format(pd(m.d)),m.tm,SCTX[m.ctx],m.note].filter(Boolean).map(esc).join(' · '),act:`<small class="${z[0]}">${esc(z[1])}</small>`})}),'Aucune mesure.')}`}
+ ${sEval(p,per)}
+ <div class="gh"><h3>Toutes les mesures</h3></div>${card(xs.slice(0,60).map(m=>{const z=sZone(p,m);return row({a:'edit',id:m.id,title:esc(mesTxt(m,p)),meta:[FS.format(pd(m.d)),m.tm,SCTX[m.ctx],m.note].filter(Boolean).map(esc).join(' · '),act:zTag(z)})}),'Aucune mesure.')}`}
 /* ---------- Health Connect (app Android Registre) ---------- */
 const hcnOk=()=>{try{const C=window.Capacitor;return!!(C&&C.isNativePlatform&&C.isNativePlatform()&&C.nativePromise&&(!C.isPluginAvailable||C.isPluginAvailable('Health')))}catch(e){return false}};
 const hcnCall=(m,o)=>window.Capacitor.nativePromise('Health',m,o||{});
@@ -1194,9 +1254,9 @@ function vHealthAuto(){const hd=L('hday').sort((a,b)=>a.d.localeCompare(b.d)),na
  const td=today(),by=Object.fromEntries(hd.map(x=>[x.d,x])),ds=[];for(let i=13;i>=0;i--)ds.push(addD(td,-i));
  const lb=ds.map(d=>String(+d.slice(8))),t=by[td]||{},last=[...hd].reverse(),lastOf=f=>last.find(x=>x[f]),avg=(f,n)=>{const v=ds.slice(-n).map(d=>(by[d]||{})[f]).filter(Boolean);return v.length?v.reduce((a,b)=>a+b,0)/v.length:0};
  const sl=lastOf('slMin'),rh=lastOf('rhr'),sp=lastOf('spo2'),ex=ds.slice(-7).flatMap(d=>(by[d]||{}).ex||[]);
- const k=(l,v,s)=>`<div class="kpi"><span>${l}</span><b>${v}</b>${s?`<small class="mu">${s}</small>`:''}</div>`;
+ const k=(l,v,s,z)=>`<div class="kpi"><span>${l}</span><b>${v}</b>${z&&z[1]?zTag(z).replace('<small','<small class="zk"'):''}${s?`<small class="mu">${s}</small>`:''}</div>`,zz=(p,v)=>v?zoneOf(p,v,{}):null;
  return`<div class="gh"><h3>Activité et sommeil</h3>${native?`<button class="tl" data-a="hcnSync" style="min-height:40px;font-weight:600">${S.hcnBusy?'Synchronisation…':'Synchroniser'}</button>`:''}</div>
- <div class="kpis hvdk">${k('Pas aujourd’hui',t.steps?new Intl.NumberFormat('fr-FR').format(t.steps):'—','moy. 7 j : '+new Intl.NumberFormat('fr-FR').format(Math.round(avg('steps',7))))}${k('Sommeil',sl?hcnHm(sl.slMin):'—',sl?(sl.d===td?'cette nuit':FS.format(pd(sl.d)))+(sl.slBed?' · '+sl.slBed+' → '+sl.slWake:''):'')}${k('FC au repos',rh?rh.rhr+' <small>bpm</small>':'—',t.hrMin?'jour : '+t.hrMin+'–'+t.hrMax+' bpm':'')}${k('SpO₂',sp?sp.spo2+' %':'—',ex.length?ex.length+' séance'+(ex.length>1?'s':'')+' sur 7 j':'')}</div>
+ <div class="kpis hvdk">${k('Pas aujourd’hui',t.steps?new Intl.NumberFormat('fr-FR').format(t.steps):'—','moy. 7 j : '+new Intl.NumberFormat('fr-FR').format(Math.round(avg('steps',7))),zz('steps',t.steps))}${k('Sommeil',sl?hcnHm(sl.slMin):'—',sl?(sl.d===td?'cette nuit':FS.format(pd(sl.d)))+(sl.slBed?' · '+sl.slBed+' → '+sl.slWake:''):'',sl&&zz('sleep',sl.slMin/60))}${k('FC au repos',rh?rh.rhr+' <small>bpm</small>':'—',t.hrMin?'jour : '+t.hrMin+'–'+t.hrMax+' bpm':'',rh&&zz('pouls',rh.rhr))}${k('SpO₂',sp?sp.spo2+' %':'—',ex.length?ex.length+' séance'+(ex.length>1?'s':'')+' sur 7 j':'',sp&&zz('spo2',sp.spo2))}</div>
  <div class="card" style="padding:12px"><div class="hvdh">Pas · 14 jours <span class="mu">repère 8 000</span></div>${hcnBars(ds.map(d=>(by[d]||{}).steps||0),lb,'var(--tl)',v=>kf(v),8000)}
  <div class="hvdh" style="margin-top:14px">Sommeil · 14 jours <span class="mu">repère 7 h</span></div>${hcnBars(ds.map(d=>(by[d]||{}).slMin||0),lb,'#8b9bff',v=>(v/60).toFixed(1).replace('.',','),420)}
  ${sl&&(sl.slDeep||sl.slRem)?`<div class="hvds">${[['Profond',sl.slDeep,'#5b6bd6'],['Paradoxal',sl.slRem,'#c792ea'],['Léger',sl.slLight,'#a9b4ff'],['Éveillé',sl.slAwake,'#f7c873']].filter(x=>x[1]).map(([l,m,cl])=>`<span><i style="background:${cl}"></i>${l} ${hcnHm(m)}</span>`).join('')}</div>`:''}
@@ -1823,6 +1883,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  case'rvalid':{const r=get(id);if(!r||!r.next)break;const t=rtxTx(r,r.next);if(!S.items.has(t.id))put(t);put(advance(r,r.next));toast('Opération enregistrée',()=>{del(t.id);put(clone(r))});break}
  case'rskip':{const r=get(id);if(!r||!r.next)break;const old=clone(r);put(advance(r,r.next));toast('Ignorée pour cette fois',()=>put(old));break}
  case'sm':S.sm=id;S.scat=null;render(true);break;
+ case'sref':{const[p,k]=id.split('|'),c=clone(get('cfg_sante')||{id:'cfg_sante',k:'cfg'});c.ref={...(c.ref||{}),[p]:k};put(c);break}
+ case'sHeight':{const c0=get('cfg_sante')||{};modal(`<h2>Taille</h2><form id="shf" class="form">${inp('h','Taille (cm)',c0.h||'','text','inputmode="numeric" placeholder="175"')}<div class="fa"><span class="sp"></span><button type="button" class="btn ghost" data-a="close">Annuler</button><button class="btn">Enregistrer</button></div></form>`);const f=$('#shf');f.onsubmit=e=>{e.preventDefault();const h=parseFloat(String(f.h.value).replace(',','.'));if(!(h>=80&&h<=250)){toast('Taille entre 80 et 250 cm');return}const c=clone(get('cfg_sante')||{id:'cfg_sante',k:'cfg'});c.h=h;put(c);close()};break}
  case'hcnSync':hcnSync(true);break;
  case'sdrill':S.sdrill=id;S.scat=null;render(true);break;
  case'scat':{if(!id){S.scat=null;render(true);break}const[t,c,r]=id.split('|');S.scat={t,c,r:!!r};render(true);setTimeout(()=>{const e=document.getElementById('sops');if(e)e.scrollIntoView({behavior:'smooth',block:'start'})},60);break}
