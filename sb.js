@@ -17,7 +17,7 @@
   #sbov .bx{background:#fff;color:#16203f;border-radius:18px;max-width:400px;width:100%;padding:22px;box-shadow:0 10px 40px #0006}
   #sbov h2{margin:0 0 6px;font:700 22px "Red Hat Display",system-ui,sans-serif}#sbov p{margin:0 0 14px;color:#596489;font-size:14px}
   #sbov label{display:block;margin:10px 0 4px;font-size:13px;color:#596489}#sbov input{width:100%;box-sizing:border-box;min-height:46px;padding:10px 12px;border:1px solid #d3d9ea;border-radius:12px;font:inherit}
-  #sbov .row{display:flex;gap:8px;margin-top:16px}#sbov button{flex:1;min-height:46px;border-radius:12px;border:0;font:600 15px inherit;cursor:pointer}
+  #sbov .row{display:flex;gap:8px;margin-top:16px}#sbov button{flex:1;min-height:46px;border-radius:12px;border:0;font:600 15px "Red Hat Text",system-ui,sans-serif;cursor:pointer}
   #sbov .pr{background:#0d8288;color:#fff}#sbov .gh{background:#eaeef7;color:#16203f}#sbov .er{color:#d23f28;font-size:14px;min-height:20px;margin-top:8px}
   #sbst{position:fixed;left:10px;bottom:calc(74px + env(safe-area-inset-bottom));z-index:50;background:#16203fe6;color:#fff;font:600 12px system-ui,sans-serif;padding:5px 10px;border-radius:999px;pointer-events:none;opacity:0;transition:opacity .3s}#sbst.on{opacity:1}`;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
