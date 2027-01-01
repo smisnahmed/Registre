@@ -29,6 +29,10 @@ create policy "items: ajouter les siens"   on public.items for insert with check
 create policy "items: modifier les siens"  on public.items for update using (user_id = auth.uid()) with check (user_id = auth.uid());
 create policy "items: supprimer les siens" on public.items for delete using (user_id = auth.uid());
 
+-- 3 bis. Droits d'accès à la table pour les comptes connectés (les règles ci-dessus filtrent ensuite par propriétaire)
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on table public.items to authenticated;
+
 -- 4. Temps réel (les autres appareils reçoivent les changements en direct)
 do $$ begin
   alter publication supabase_realtime add table public.items;
