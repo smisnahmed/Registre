@@ -1,0 +1,12 @@
+{
+  "appId": "ma.registre.perso",
+  "appName": "Registre",
+  "webDir": "www",
+  "server": {
+    "url": "https://smisnahmed.github.io/Registre/",
+    "cleartext": false
+  },
+  "android": {
+    "appendUserAgent": "RegistreApp"
+  }
+}

@@ -31,12 +31,14 @@
 
   function askCfg() {
     return new Promise(res => {
-      const o = overlay(`<h2>Relier ta base</h2><p>Une seule fois par appareil. Dans Supabase : Project Settings › API.</p>
-        <label>Project URL</label><input id="sbu" placeholder="https://xxxx.supabase.co" inputmode="url" autocomplete="off">
+      const o = overlay(`<h2>Relier ta base</h2><p>Une seule fois par appareil. Le plus simple : colle dans le premier champ le « lien pour un autre appareil » (Réglages › Compte sur un appareil déjà relié). Sinon, dans Supabase : Project Settings › API.</p>
+        <label>Project URL ou lien de configuration</label><input id="sbu" placeholder="https://xxxx.supabase.co" inputmode="url" autocomplete="off">
         <label>Clé publique (anon public ou publishable)</label><input id="sbk" placeholder="eyJ… ou sb_publishable_…" autocomplete="off">
         <div class="er" id="sbe"></div><div class="row"><button class="pr" id="sbgo">Continuer</button></div>`);
       o.querySelector('#sbgo').onclick = () => {
-        const url = o.querySelector('#sbu').value.trim().replace(/\/+$/, ''), key = o.querySelector('#sbk').value.trim();
+        const raw = o.querySelector('#sbu').value.trim(), lm = raw.match(/#sbcfg=([^&\s]+)/);
+        if (lm) { try { const c = JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(lm[1]))))); if (c.url && c.key) { cfg = { url: c.url, key: c.key }; wr(CFG, cfg); res(); return } } catch (e) { } o.querySelector('#sbe').textContent = 'Lien de configuration illisible : recopie-le en entier.'; return }
+        const url = raw.replace(/\/+$/, ''), key = o.querySelector('#sbk').value.trim();
         if (!/^https:\/\/.+/.test(url) || key.length < 30) { o.querySelector('#sbe').textContent = 'Vérifie l’adresse et la clé.'; return }
         if (/^sb_secret_/.test(key) || /service_role/.test(atobSafe(key.split('.')[1] || ''))) { o.querySelector('#sbe').textContent = 'Ceci est la clé secrète (service_role) : utilise la clé « anon public ».'; return }
         o.querySelector('#sbe').textContent = 'Vérification…';
