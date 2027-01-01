@@ -125,14 +125,26 @@
     if (row.updated_at && (!cursor || row.updated_at > cursor)) cursor = row.updated_at;
     return true;
   }
+  /* jeton de session : le rafraîchir s'il a expiré pendant que l'app dormait */
+  async function fresh(force) {
+    try {
+      const { data } = await client.auth.getSession(), ss = data && data.session;
+      if (!force && ss && ss.expires_at && ss.expires_at * 1000 > Date.now() + 60000) return true;
+      const r = await client.auth.refreshSession();
+      if (r.error || !r.data.session) { lastErr = 'session expirée, reconnecte-toi (Réglages › Compte)'; return false }
+      return true;
+    } catch (e) { return false }
+  }
+  const isJwt = e => /jwt|token|401|PGRST30/i.test(String((e && (e.message || e.code)) || e));
   async function pull() {
     if (!client || !uid || !navigator.onLine) return false;
+    await fresh();
     let changed = false, from = cursor;
     for (let page = 0; page < 200; page++) {
       let q = client.from('items').select('id,data,deleted,updated_at').eq('user_id', uid).order('updated_at', { ascending: true }).limit(1000);
       if (from) q = q.gt('updated_at', from);
       const { data, error } = await q;
-      if (error) { console.warn(error); return changed }
+      if (error) { console.warn(error); if (isJwt(error) && page === 0 && await fresh(true)) { page--; continue } return changed }
       data.forEach(r => { if (apply(r)) changed = true });
       if (data.length < 1000) break;
       from = data[data.length - 1].updated_at;
@@ -144,7 +156,7 @@
     client.channel('items-' + uid).on('postgres_changes', { event: '*', schema: 'public', table: 'items', filter: 'user_id=eq.' + uid }, p => {
       if (apply(p.new && p.new.id ? p.new : p.old)) { wr(CACHE, Object.fromEntries(items)); wr(CUR, cursor); emit(false) }
     }).subscribe();
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) pull().then(c => c && emit(false)) });
+    document.addEventListener('visibilitychange', async () => { if (document.hidden) return; await fresh(); flush(); pull().then(c => c && emit(false)) });
   }
 
   /* ---------- écriture ---------- */
@@ -156,17 +168,20 @@
   }
   async function flush() {
     if (flushing || !client || !uid || !out.size || !navigator.onLine) { status(); return }
-    flushing = true;
+    flushing = true; let ok = false;
     try {
+      await fresh();
       const batch = [...out.entries()].slice(0, 400);
       const rows = batch.map(([id, o]) => ({ user_id: uid, id, data: o.data, deleted: o.data == null }));
-      const { error } = await client.from('items').upsert(rows, { onConflict: 'user_id,id' });
+      let { error } = await client.from('items').upsert(rows, { onConflict: 'user_id,id' });
+      if (error && isJwt(error) && await fresh(true)) ({ error } = await client.from('items').upsert(rows, { onConflict: 'user_id,id' }));
       if (error) throw error;
+      ok = true;
       lastErr = '';
       batch.forEach(([id, o]) => { if (out.get(id) === o) out.delete(id) });
       wr(OUT, Object.fromEntries(out));
     } catch (e) { console.warn('envoi reporté', e); lastErr = String((e && (e.message || e.details || e.code)) || e).slice(0, 140); setTimeout(flush, 15000) }
-    finally { flushing = false; status(); if (out.size) setTimeout(flush, 50) }
+    finally { flushing = false; status(); if (ok && out.size) setTimeout(flush, 50) }
   }
   setInterval(flush, 30000);
 

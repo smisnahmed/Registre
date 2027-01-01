@@ -1,5 +1,5 @@
 /* Registre — service worker : app disponible hors ligne, photos privées, mises à jour. */
-const VERSION = 'registre-v6';
+const VERSION = 'registre-v7';
 const SHELL = ['./', 'index.html', 'sb.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 let auth = null, waiters = [];
 
