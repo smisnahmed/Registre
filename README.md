@@ -6,7 +6,7 @@ Application personnelle (tâches, dossiers, finances, journal, habitudes, véhic
 
 1. **Base Supabase** : dans le projet Supabase, ouvrir *SQL Editor*, coller le contenu de `schema.sql`, cliquer *Run*.
 2. **Connexion par e-mail** : dans *Authentication › Sign In / Providers*, garder *Email* activé. Pour éviter l'e-mail de confirmation, on peut désactiver *Confirm email*.
-3. **Ouvrir l'app** : https://smisnahmed.github.io/registre/
+3. **Ouvrir l'app** : https://smisnahmed.github.io/Registre/
    - saisir l'adresse du projet (*Project URL*) et la clé publique *anon* (Project Settings › API) ;
    - créer le compte (e-mail + mot de passe), puis se connecter.
 4. **Installer** :
