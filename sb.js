@@ -32,12 +32,12 @@
     return new Promise(res => {
       const o = overlay(`<h2>Relier ta base</h2><p>Une seule fois par appareil. Dans Supabase : Project Settings › API.</p>
         <label>Project URL</label><input id="sbu" placeholder="https://xxxx.supabase.co" inputmode="url" autocomplete="off">
-        <label>Clé publique (anon public)</label><input id="sbk" placeholder="eyJ…" autocomplete="off">
+        <label>Clé publique (anon public ou publishable)</label><input id="sbk" placeholder="eyJ… ou sb_publishable_…" autocomplete="off">
         <div class="er" id="sbe"></div><div class="row"><button class="pr" id="sbgo">Continuer</button></div>`);
       o.querySelector('#sbgo').onclick = () => {
         const url = o.querySelector('#sbu').value.trim().replace(/\/+$/, ''), key = o.querySelector('#sbk').value.trim();
         if (!/^https:\/\/.+/.test(url) || key.length < 30) { o.querySelector('#sbe').textContent = 'Vérifie l’adresse et la clé.'; return }
-        if (/service_role/.test(atobSafe(key.split('.')[1] || ''))) { o.querySelector('#sbe').textContent = 'Ceci est la clé secrète (service_role) : utilise la clé « anon public ».'; return }
+        if (/^sb_secret_/.test(key) || /service_role/.test(atobSafe(key.split('.')[1] || ''))) { o.querySelector('#sbe').textContent = 'Ceci est la clé secrète (service_role) : utilise la clé « anon public ».'; return }
         cfg = { url, key }; wr(CFG, cfg); res();
       };
     });
