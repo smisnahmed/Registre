@@ -22,8 +22,8 @@ rep('<title>Registre personnel</title>', '''<title>Registre personnel</title>
 <script src="sb.js"></script>''')
 
 # 3. compte dans les réglages
-rep("<h3>Apparence</h3>", """${window.registreCompte?`<h3>Compte</h3><p class="hint">Connecté : ${esc(window.registreCompte.email)}</p><button class="btn sm ghost" data-a="signOut">Se déconnecter</button>`:''}<h3>Apparence</h3>""")
-rep(" case'close':close();break;", " case'close':close();break;\n case'signOut':confirmBox('Se déconnecter de cet appareil ? Les données restent dans ta base.','Se déconnecter',()=>window.registreCompte&&window.registreCompte.signOut());break;")
+rep("<h3>Apparence</h3>", """${window.registreCompte?`<h3>Compte</h3><p class="hint">Connecté : ${esc(window.registreCompte.email)}</p><div class="fa" style="justify-content:flex-start;gap:8px"><button class="btn sm ghost" data-a="sbLink">Lien pour un autre appareil</button><button class="btn sm ghost" data-a="signOut">Se déconnecter</button></div><p class="hint">Le lien contient l’adresse de ta base et sa clé publique, pas ton mot de passe : envoie-le-toi (e-mail, WhatsApp à toi-même) et ouvre-le sur l’autre appareil.</p>`:''}<h3>Apparence</h3>""")
+rep(" case'close':close();break;", " case'close':close();break;\n case'sbLink':{const l=window.registreCompte.setupLink();(navigator.share?navigator.share({title:'Registre',url:l}):navigator.clipboard.writeText(l).then(()=>toast('Lien copié'))).catch(()=>{navigator.clipboard&&navigator.clipboard.writeText(l).then(()=>toast('Lien copié'))});break}\n case'signOut':confirmBox('Se déconnecter de cet appareil ? Les données restent dans ta base.','Se déconnecter',()=>window.registreCompte&&window.registreCompte.signOut());break;")
 
 open('index.html', 'w', encoding='utf8').write(s)
 print('index.html construit', len(s))

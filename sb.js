@@ -8,6 +8,7 @@
   const wr = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch (e) { console.warn('cache plein', e) } };
 
   let cfg = rd(CFG, null), client = null, uid = null, email = '';
+  try { const m = location.hash.match(/^#sbcfg=([^&]+)/); if (m) { const c = JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(m[1]))))); if (c.url && c.key) { cfg = { url: c.url, key: c.key }; wr(CFG, cfg) } history.replaceState(null, '', location.pathname + '#aujourdhui') } } catch (e) { console.warn('lien de configuration illisible', e) }
   const items = new Map(Object.entries(rd(CACHE, {})));   // id -> data
   const out = new Map(Object.entries(rd(OUT, {})));       // id -> {data|null}
   let cursor = rd(CUR, null), listeners = [], emitT = null, flushT = null, flushing = false;
@@ -38,7 +39,11 @@
         const url = o.querySelector('#sbu').value.trim().replace(/\/+$/, ''), key = o.querySelector('#sbk').value.trim();
         if (!/^https:\/\/.+/.test(url) || key.length < 30) { o.querySelector('#sbe').textContent = 'Vérifie l’adresse et la clé.'; return }
         if (/^sb_secret_/.test(key) || /service_role/.test(atobSafe(key.split('.')[1] || ''))) { o.querySelector('#sbe').textContent = 'Ceci est la clé secrète (service_role) : utilise la clé « anon public ».'; return }
-        cfg = { url, key }; wr(CFG, cfg); res();
+        o.querySelector('#sbe').textContent = 'Vérification…';
+        fetch(url + '/auth/v1/settings', { headers: { apikey: key } }).then(r => {
+          if (r.status === 401 || r.status === 403) { o.querySelector('#sbe').textContent = 'Clé refusée par Supabase : copie la clé publique (anon ou publishable).'; return }
+          cfg = { url, key }; wr(CFG, cfg); res();
+        }).catch(() => { o.querySelector('#sbe').textContent = 'Adresse injoignable. Vérifie l’URL (https://xxxx.supabase.co) et ta connexion.' });
       };
     });
   }
@@ -56,7 +61,7 @@
       o.querySelector('#sbin').onclick = async () => {
         const [m, p] = v(); if (!m || !p) return E('E-mail et mot de passe requis.');
         E('Connexion…'); const { data, error } = await client.auth.signInWithPassword({ email: m, password: p });
-        if (error) return E(error.message === 'Invalid login credentials' ? 'E-mail ou mot de passe incorrect.' : error.message);
+        if (error) return E(error.message === 'Invalid login credentials' ? 'E-mail ou mot de passe incorrect.' : /fetch|network/i.test(error.message) ? 'Base injoignable : vérifie ta connexion, ou l’adresse via « Changer de base ».' : error.message);
         res(data.session);
       };
       o.querySelector('#sbup').onclick = async () => {
@@ -83,7 +88,7 @@
     if (rd('registre.sbuid', null) !== uid) { items.clear(); out.clear(); cursor = null; wr(CACHE, {}); wr(OUT, {}); wr(CUR, null); wr('registre.sbuid', uid) }
     postToken(session);
     client.auth.onAuthStateChange((ev, s) => { if (s) postToken(s); if (ev === 'SIGNED_OUT') location.reload() });
-    window.registreCompte = { email, signOut: async () => { await client.auth.signOut(); localStorage.removeItem(CACHE); localStorage.removeItem(OUT); localStorage.removeItem(CUR); location.reload() } };
+    window.registreCompte = { email, setupLink: () => location.origin + location.pathname + '#sbcfg=' + encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(cfg))))), signOut: async () => { await client.auth.signOut(); localStorage.removeItem(CACHE); localStorage.removeItem(OUT); localStorage.removeItem(CUR); location.reload() } };
     return uid;
   })();
   ready.catch(e => { console.error(e) });
