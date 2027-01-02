@@ -84,6 +84,7 @@ button{cursor:pointer;background:none;border:0;padding:0}
 .dleg2{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;margin-top:8px;justify-content:center}.dleg2 span{display:flex;align-items:center;gap:5px}.dleg2 i{width:11px;height:11px;border-radius:3px;display:inline-block}
 .todo{padding:4px 0;margin-bottom:10px}.tdo{display:flex;gap:10px;align-items:center;width:100%;text-align:left;padding:10px 14px;border:0;background:none;color:var(--ink);border-bottom:1px solid var(--ln);font-size:14px}.tdo:last-child{border-bottom:0}.tdo i{font-style:normal;font-size:11px}.tdo i.red{color:var(--re)}.tdo i.yel{color:var(--ye)}.tdo i.mu{color:var(--mu)}
 .vlock{padding:22px 18px;text-align:center;display:flex;flex-direction:column;gap:12px;align-items:stretch}.vlock h3{margin:0}.vlock .hint{margin:0}.vlic{color:var(--tl)}.vlock .vf{display:flex;gap:8px;flex-direction:row!important;margin:0!important;padding:0!important}.vf input{flex:1;min-width:0}.vrec{font:600 20px/1.4 ui-monospace,Menlo,monospace;letter-spacing:1px;text-align:center;padding:14px;border:1px dashed var(--ln);border-radius:12px;user-select:all;word-break:break-all}
+.stabs button{font-size:13.5px;padding-left:2px;padding-right:2px}.dspec{font-size:12.5px;color:var(--mu);margin:14px 2px 6px}
 </style>
 </head>
 <body>
@@ -1669,9 +1670,22 @@ function vTodo(){const td=today(),lim=addD(td,30),out=[];
  const an=L('task').filter(t=>t.visit&&!t.done&&/^Analyse/.test(t.t||''));if(an.length)out.push(['mu',an.length+' analyse'+(an.length>1?'s':'')+' à faire','stab','suivi']);
  const rp=L('remb').filter(r=>r.st==='prep');if(rp.length)out.push(['yel',rp.length+' dossier'+(rp.length>1?'s':'')+' de remboursement à déposer','stab','frais']);
  return out.length?`<div class="card todo">${out.map(([c,t,a,id])=>`<button class="tdo" data-a="${a}" data-id="${id}"><i class="${c}">●</i>${esc(t)}</button>`).join('')}</div>`:''}
+function docPrest(id){const out=[];L('visit').filter(v=>v.doc===id).forEach(v=>out.push({id:v.id,d:v.d,t:'Consultation'+(v.motif?' · '+v.motif:''),m:v.diag?'Diagnostic : '+v.diag:'',c:+v.cost||0}));
+ L('dact').filter(a=>a.doc===id).forEach(a=>out.push({id:a.id,d:a.d||'',t:(DACT[a.act]||DACT.autre)[0]+((a.teeth||[]).length?' · dent '+a.teeth.join(', '):''),m:a.st==='prevu'?'prévu':'',c:a.st==='prevu'?0:+a.cost||0}));
+ L('exam').filter(x=>x.doc===id).forEach(x=>out.push({id:x.id,d:x.d,t:x.ty+(x.t?' · '+x.t:''),m:x.res?x.res.slice(0,80):'',c:+x.cost||0}));
+ L('med').filter(m=>m.visit&&(get(m.visit)||{}).doc===id).forEach(m=>out.push({id:m.id,d:m.start||'',t:'Ordonnance · '+m.t+(m.dose?' '+m.dose:''),m:'',c:0}));
+ return out.sort((a,b)=>(b.d||'9').localeCompare(a.d||'9'))}
+function vDocs(){const d=S.docId&&get(S.docId);
+ if(d&&d.k==='doc'){const pr=docPrest(d.id),tot=pr.reduce((s,x)=>s+x.c,0);
+  return`<button class="back" data-a="docOpen" data-id="">${IC.left.replace('<svg','<svg width="18" height="18"')} Tous les médecins</button>
+  <div class="card fiche"><div class="fr"><span>Nom</span><div><b>${esc(d.t)}</b></div></div><div class="fr"><span>Spécialité</span><div>${esc(d.spec||'—')}</div></div>${d.tel?`<div class="fr"><span>Téléphone</span><div><a href="tel:${esc(d.tel.replace(/\s/g,''))}">${esc(d.tel)}</a></div></div>`:''}${d.addr?`<div class="fr"><span>Adresse</span><div>${esc(d.addr)}</div></div>`:''}${d.note?`<div class="fr"><span>Note</span><div>${esc(d.note)}</div></div>`:''}</div>
+  <div class="acts"><button class="btn sm ghost" data-a="edit" data-id="${d.id}">Modifier</button><button class="btn sm" data-a="docVisit" data-id="${d.id}">${/dent/i.test(d.spec||'')?'+ Soin':'+ Visite'}</button></div>
+  <div class="gh"><h3>Prestations</h3>${tot?`<small class="mu">total ${esc(money(tot))}</small>`:''}</div>${card(pr.map(x=>row({a:'edit',id:x.id,title:esc(x.t),meta:esc([x.d?dlg(x.d):'',x.m].filter(Boolean).join(' · ')),act:x.c?`<small class="mu">${esc(money(x.c))}</small>`:''})),'Aucune prestation enregistrée avec ce médecin.')}`}
+ const docs=L('doc').sort(byT),by={};docs.forEach(x=>{const k=x.spec||'Autres';(by[k]=by[k]||[]).push(x)});
+ return`<div class="gh"><h3>Médecins et spécialistes</h3><button class="tl" data-a="newk" data-id="doc" style="min-height:40px;font-weight:600">+ Médecin</button></div>`+(docs.length?Object.keys(by).sort((a,b)=>a==='Autres'?1:b==='Autres'?-1:a.localeCompare(b)).map(k=>`<h3 class="dspec">${esc(k)}</h3>`+card(by[k].map(x=>{const pr=docPrest(x.id).filter(p=>p.m!=='prévu'),last=pr.find(p=>p.d);return row({a:'docOpen',id:x.id,title:esc(x.t),meta:esc([pr.length?pr.length+' prestation'+(pr.length>1?'s':''):'Aucune prestation',last?'dernière le '+FS.format(pd(last.d)):'',x.tel].filter(Boolean).join(' · '))})}),'')).join(''):card([],'Aucun médecin. Ils s’ajoutent ici, ou directement en saisissant une visite ou un soin.'))}
 function vCarnet(){return vTodo()+vFiche()+vTimeline()+vLabs()+vVacs()+vExams()}
 
-function vSante(){if(vaultOn()&&!S.vkey)return vVaultLock();if(S.sp&&SP[S.sp])return vSanteP(S.sp);const t=S.stab||'suivi';return`<div class="seg stabs">${[['suivi','Suivi'],['carnet','Carnet'],['dent','Dentaire'],['frais','Frais']].map(([k,l])=>`<button class="${t===k?'on':''}" data-a="stab" data-id="${k}">${l}</button>`).join('')}</div>`+(({suivi:vSuivi,carnet:vCarnet,dent:vDent,frais:vFrais})[t]||vSuivi)()}
+function vSante(){if(vaultOn()&&!S.vkey)return vVaultLock();if(S.sp&&SP[S.sp])return vSanteP(S.sp);const t=S.stab||'suivi';return`<div class="seg stabs">${[['suivi','Suivi'],['carnet','Carnet'],['dent','Dentaire'],['frais','Frais'],['med','Médecins']].map(([k,l])=>`<button class="${t===k?'on':''}" data-a="stab" data-id="${k}">${l}</button>`).join('')}</div>`+(({suivi:vSuivi,carnet:vCarnet,dent:vDent,frais:vFrais,med:vDocs})[t]||vSuivi)()}
 function vSuivi(){if(S.sp&&SP[S.sp])return vSanteP(S.sp);const td=today(),doses=medDoses(td),meds=L('med').filter(md=>!md.arch).sort(byT),syms=L('sym').sort((a,b)=>(!!b.ongoing-!!a.ongoing)||symEnd(b).localeCompare(symEnd(a))||(b.d+(b.tm||'')).localeCompare(a.d+(a.tm||''))).slice(0,8);
  return`<div class="sacts">${[['tension','+ Tension'],['poids','+ Poids'],['gly','+ Glycémie']].map(([p,l])=>`<button class="btn sm" data-a="mesAdd" data-id="${p}">${l}</button>`).join('')}<button class="btn sm ghost" data-a="newk" data-id="sym">+ Symptôme</button><button class="btn sm ghost" data-a="newk" data-id="visit">+ Visite</button></div>
  <div class="sgrid">${['tension','pouls','poids','gly'].map(sCard).join('')}</div>
@@ -1758,10 +1772,10 @@ function saveVisit(it,v,fd){const s=x=>(x||'').trim();let doc=v.doc;
  return true}
 function fDoc(it){return inp('t','Nom',it.t,'text','required placeholder="Ex. Dr Alaoui"')+`<label><span>Spécialité</span><input name="spec" list="specdl" value="${esc(it.spec||'')}" autocomplete="off"></label><datalist id="specdl">${SPECS.map(x=>`<option value="${x}">`).join('')}</datalist>`+inp('tel','Téléphone',it.tel||'','tel')+inp('addr','Adresse ou cabinet',it.addr||'')+area('note','Notes',it.note||'',60)}
 function saveDoc(it,v){const s=x=>(x||'').trim();Object.assign(it,{t:s(v.t),spec:s(v.spec),tel:s(v.tel),addr:s(v.addr),note:s(v.note)});return true}
-function vVisits(){const vs=visitsOf().slice(0,8),docs=L('doc').sort(byT);
+function vVisits(){const vs=visitsOf().slice(0,8);
  return`<div class="gh"><h3>Visites médicales</h3><button class="tl" data-a="newk" data-id="visit" style="min-height:40px;font-weight:600">+ Visite</button></div>
  ${card(vs.map(x=>row({a:'edit',id:x.id,title:esc(docName(x.doc)||'Visite'),meta:[FS.format(pd(x.d)),x.motif,x.diag?'Diagnostic : '+x.diag:''].filter(Boolean).map(esc).join(' · '),act:(()=>{const n=L('med').filter(m=>m.visit===x.id).length,a=L('task').filter(t=>t.visit===x.id&&!t.done).length;return`<small class="mu">${[n?n+' méd.':'',a?a+' analyse'+(a>1?'s':''):''].filter(Boolean).join(' · ')}</small>`})()})),'Aucune visite enregistrée.')}
- ${docs.length?`<div class="gh"><h3>Médecins</h3><button class="tl" data-a="newk" data-id="doc" style="min-height:40px;font-weight:600">+ Médecin</button></div>${card(docs.map(d=>{const n=visitsOf(d.id);return row({a:'edit',id:d.id,title:esc(d.t),meta:[d.spec,n.length?n.length+' visite'+(n.length>1?'s':'')+', dernière le '+FS.format(pd(n[0].d)):'',d.tel].filter(Boolean).map(esc).join(' · ')})}),'')}`:''}`}
+ `}
 
 function vCap(){if(S.goal&&goalOf(S.goal))return vGoal(goalOf(S.goal));if(S.hab&&get(S.hab))return vHab(get(S.hab));
  const seg=`<div class="seg">${[['cap','Objectifs'],['journal','Journal'],['sante','Santé']].map(([k,l])=>`<button class="${(S.capt||'cap')===k?'on':''}" data-a="capt" data-id="${k}">${l}</button>`).join('')}</div>`;
@@ -2328,7 +2342,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  case'vOff':confirmBox('Désactiver le coffre ? Tes données de santé seront de nouveau enregistrées en clair dans ta base.','Désactiver',()=>{close();vaultDisable().then(ok=>toast(ok?'Coffre désactivé':'Déverrouille d’abord le coffre'))},true);break;
  case'vBio':quickUnlock('bio');break;
  case'stabGo':close();location.hash='#cap-sante';break;
- case'stab':S.stab=id;S.tooth=null;render(true);window.scrollTo(0,0);break;
+ case'docVisit':{const d=get(id);if(d&&/dent/i.test(d.spec||''))openEdit('dact',null,{st:'fait',d:today(),doc:id,act:'ctrl',teeth:[]});else openEdit('visit',null,{doc:id});break}
+ case'docOpen':S.docId=id||null;render(true);window.scrollTo(0,0);break;
+ case'stab':S.docId=null;S.stab=id;S.tooth=null;render(true);window.scrollTo(0,0);break;
  case'hEdit':openEdit('hprof',get('hprof')?'hprof':null,{id:'hprof'});break;
  case'hIce':printHtml('Fiche d’urgence',iceHtml(false));break;
  case'hFull':printHtml('Carnet de santé',iceHtml(true));break;
