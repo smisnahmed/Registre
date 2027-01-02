@@ -63,6 +63,7 @@ button{cursor:pointer;background:none;border:0;padding:0}
 .sref{margin:0 0 10px;display:flex;flex-wrap:wrap;gap:6px}.sref .chip{cursor:pointer;padding:6px 11px}.sref .chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .sevt{margin-top:0}.sevm{margin:10px 0 0;font-size:13.5px}.zbar{display:flex;height:12px;border-radius:6px;overflow:hidden;margin:12px 0 8px;background:var(--s2)}.zbar i{display:block;height:100%}
 .zleg{display:flex;flex-direction:column;gap:5px;font-size:13px}.zleg span{display:flex;align-items:center;gap:8px}.zleg i,.zsr i{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}.zleg b{min-width:40px}
+.mht td,.mht th{text-align:center}.mht td:first-child{text-align:left;white-space:nowrap}.mhb{width:38px;height:34px;border-radius:10px;border:1.5px solid var(--ln);background:none;font-weight:700;color:#fff}.mhb.on{background:var(--tl);border-color:var(--tl)}.mhb:disabled{opacity:.3}
 .zsq{width:100%;max-width:340px;display:block;margin:14px auto 4px}.zsq text{font-size:10px;fill:var(--mu)}
 .zscale{margin-top:12px;border-top:1px solid var(--ln);padding-top:10px;font-size:13px}.zscale summary{cursor:pointer;font-weight:600;color:var(--tl);min-height:32px;display:flex;align-items:center}.zsr{display:flex;align-items:center;gap:8px;padding:4px 0}.zsr span:nth-child(2){flex:1}.zsh{font-weight:600;margin:8px 0 2px;font-size:12.5px;color:var(--mu)}
 .dtab,.pvs,.gsc{margin:6px 0 10px}.pk .kpi small{display:block;font-size:11.5px;margin-top:2px}
@@ -1463,8 +1464,18 @@ const medDoses=d=>LH('med').filter(md=>medActive(md,d)).flatMap(md=>(md.mom||[])
 function medRate(md,days=30){let due=0,ok=0;for(let i=0;i<days;i++){const d=addD(today(),-i);if(!medActive(md,d))continue;for(const mo of md.mom||[]){if(d===today()&&((md.tms||{})[mo]||'23:59')>nowTm())continue;due++;if(medTaken(md,d,mo))ok++}}return due?Math.round(ok/due*100):null}
 function medLeft(md){if(!(+md.stock>=0)||md.stock===''||md.stock==null||!md.stockD)return null;let used=0;for(const l of L('mlog').filter(x=>x.med===md.id))for(const[dd,o]of Object.entries(l.days||{})){const d=l.ym.slice(0,4)+'-'+l.ym.slice(4)+'-'+dd;if(d>=md.stockD)used+=Object.values(o).filter(Boolean).length}
  const left=+md.stock-used*(+md.per||1),perDay=Math.max(1,(md.mom||[]).length)*(+md.per||1);return{left,days:Math.floor(left/perDay)}}
+function medHist(id,end){const md=get(id);if(!md)return;const td=today();end=end&&end<=td?end:td;const moms=(md.mom||[]).map(k=>MOM.find(x=>x[0]===k)||[k,k]);
+ const days=[];for(let i=0;i<14;i++){const d=addD(end,-i);if(md.start&&d<md.start)break;days.push(d)}
+ const FD=new Intl.DateTimeFormat('fr-FR',{weekday:'short',day:'numeric',month:'short'});
+ const rows=days.map(d=>{const act=medActive(md,d)||md.arch&&(!md.start||md.start<=d)&&(!md.end||md.end>=d);return`<tr><td>${esc(d===td?'Aujourd’hui':FD.format(pd(d)))}</td>${moms.map(([k])=>{const ok=medTaken(md,d,k);return`<td><button type="button" class="mhb${ok?' on':''}" data-a="medHT" data-id="${md.id}|${d}|${k}|${end}" ${act?'':'disabled'} aria-pressed="${ok}" aria-label="${esc(FD.format(pd(d))+' '+k)}">${ok?'✓':''}</button></td>`}).join('')}</tr>`}).join('');
+ const prev=addD(end,-14),canPrev=!md.start||addD(end,-13)>md.start;
+ modal(`<h2>Prises · ${esc(md.t)}</h2><p class="hint" style="margin-top:0">Touche une case pour noter ou retirer une prise. Une prise notée pour un jour passé prend l’heure prévue.</p>
+ <div class="acts" style="margin-bottom:8px"><label style="flex:1"><span class="hint">Aller au</span><input type="date" data-mh="${md.id}" value="${end}" max="${td}" ${md.start?`min="${md.start}"`:''}></label></div>
+ <table class="stab mht"><thead><tr><th></th>${moms.map(m=>`<th>${esc(m[1])}</th>`).join('')}</tr></thead><tbody>${rows||`<tr><td class="mu">Aucun jour</td></tr>`}</tbody></table>
+ <div class="acts" style="margin-top:10px">${canPrev?`<button class="btn sm ghost" data-a="medH" data-id="${md.id}|${prev}">‹ 14 jours avant</button>`:''}${end<td?`<button class="btn sm ghost" data-a="medH" data-id="${md.id}|${addD(end,14)>td?td:addD(end,14)}">14 jours après ›</button>`:''}<button class="btn sm" data-a="close">Fermer</button></div>`)}
+document.addEventListener('change',e=>{const t=e.target&&e.target.closest&&e.target.closest('[data-mh]');if(t&&t.value)medHist(t.dataset.mh,t.value)});
 function medToggle(arg){const[id,d,mo]=arg.split('|'),md=get(id);if(!md)return;const lid=mlogId(id,d),l=clone(get(lid)||{id:lid,k:'mlog',med:id,ym:d.slice(0,4)+d.slice(5,7),days:{}}),dd=d.slice(8);l.days[dd]=l.days[dd]||{};
- if(l.days[dd][mo])delete l.days[dd][mo];else l.days[dd][mo]=nowTm();if(!Object.keys(l.days[dd]).length)delete l.days[dd];put(l)}
+ if(l.days[dd][mo])delete l.days[dd][mo];else l.days[dd][mo]=d===today()?nowTm():((md.tms||{})[mo]||(MOM.find(x=>x[0]===mo)||[])[2]||'');if(!Object.keys(l.days[dd]).length)delete l.days[dd];put(l)}
 /* graphiques */
 function sChart(p,days){const to=today(),from=addD(to,-days+1),xs=mesOf(p).filter(m=>m.d>=from&&m.d<=to);if(!xs.length)return`<p class="hint" style="padding:10px 0">Aucune mesure sur la période.</p>`;
  const W=340,H=150,P=28,X=d=>P+(Math.round((pd(d)-pd(from))/864e5)/(days-1||1))*(W-P-8),vals=p==='tension'?xs.flatMap(m=>[+m.sys,+m.dia]):xs.map(m=>mesVal(m,p));
@@ -1786,7 +1797,7 @@ function vSuivi(){if(S.sp&&SP[S.sp])return vSanteP(S.sp);const td=today(),doses=
  ${curP()===PME?vHealthAuto():''}
  ${vVisits()}<div class="gh"><h3>Traitements</h3><button class="tl" data-a="newk" data-id="med" style="min-height:40px;font-weight:600">+ Traitement</button></div>
  ${doses.length?`<div class="mdoses">${doses.map(x=>{const ok=medTaken(x.md,td,x.mo);return`<button class="mdose${ok?' on':''}" data-a="medTake" data-id="${x.md.id}|${td}|${x.mo}"><i>${ok?'✓':''}</i><span>${esc(x.md.t)}${x.md.dose?' · '+esc(x.md.dose):''}</span><small>${esc((MOM.find(m=>m[0]===x.mo)||[])[1]||x.mo)} ${x.tm}</small></button>`}).join('')}</div>`:''}
- ${card(meds.map(md=>{const r=medRate(md),lf=medLeft(md);return row({a:'edit',id:md.id,title:esc(md.t),meta:esc([md.dose,(md.mom||[]).map(m=>(MOM.find(x=>x[0]===m)||[])[1]).join(', '),md.end?'jusqu’au '+FS.format(pd(md.end)):'',r!=null?r+' % des prises faites (30 j)':''].filter(Boolean).join(' · ')),act:lf?`<small class="${lf.days<7?'red':'mu'}">stock ${Math.max(0,lf.days)} j</small>`:''})}),'Aucun traitement en cours.')}
+ ${card(meds.map(md=>{const r=medRate(md),lf=medLeft(md);return row({a:'edit',id:md.id,title:esc(md.t),meta:esc([md.dose,(md.mom||[]).map(m=>(MOM.find(x=>x[0]===m)||[])[1]).join(', '),md.end?'jusqu’au '+FS.format(pd(md.end)):'',r!=null?r+' % des prises faites (30 j)':''].filter(Boolean).join(' · ')),act:(lf?`<small class="${lf.days<7?'red':'mu'}">stock ${Math.max(0,lf.days)} j</small>`:'')+`<button class="btn sm ghost" data-a="medH" data-id="${md.id}">Prises</button>`})}),'Aucun traitement en cours.')}
  <div class="gh"><h3>Symptômes récents</h3><button class="tl" data-a="newk" data-id="sym" style="min-height:40px;font-weight:600">+ Symptôme</button></div>
  ${card(syms.map(s=>row({a:'edit',id:s.id,title:esc(s.t)+(s.ongoing?' <span class="chip">en cours</span>':''),meta:[symSpan(s),symDays(s)>1?'':s.tm,s.dur,s.note].filter(Boolean).map(esc).join(' · '),act:`${s.ongoing?`<button class="btn sm ghost" data-a="symStop" data-id="${s.id}">Terminé</button>`:''}<small class="sint">${'●'.repeat(+s.int||0)}${'○'.repeat(5-(+s.int||0))}</small>`})),'Aucun symptôme noté.')}
  <div class="gh"><h3>Rapport pour le médecin</h3></div><div class="card" style="padding:12px"><p class="hint" style="margin-top:0">Une page avec les courbes, les moyennes, les traitements et les symptômes, à imprimer ou enregistrer en PDF.</p><div class="acts">${[[30,'30 jours'],[90,'3 mois'],[180,'6 mois']].map(([k,l])=>`<button class="btn sm ghost" data-a="santeRep" data-id="${k}">${l}</button>`).join('')}</div></div>
@@ -2396,6 +2407,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  case'sper':S.sper=+id;render();break;
  case'gwin':S.gwin=id;render();break;
  case'medTake':medToggle(id);break;
+ case'medH':{const[a,b]=id.split('|');medHist(a,b);break}
+ case'medHT':{const q=id.split('|');medToggle(q.slice(0,3).join('|'));medHist(q[0],q[3]);break}
  case'santeRep':santeReport(+id);break;
  case'glyU':{const c=clone(get('cfg_sante')||{id:'cfg_sante',k:'cfg'});c.glyU=glyU()==='mg'?'gL':'mg';put(c);toast('Glycémie en '+(c.glyU==='mg'?'mg/dL':'g/L'));break}
  case'theme':S.theme=id;document.documentElement.dataset.theme=id;try{localStorage.setItem('registre.theme',id)}catch(e){}render();break;
