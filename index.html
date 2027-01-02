@@ -76,6 +76,13 @@ button{cursor:pointer;background:none;border:0;padding:0}
 .pdep{display:flex;flex-direction:column;gap:6px;margin-bottom:8px;padding:8px;border:1px solid var(--ln);border-radius:10px}.pd1,.pd2{display:flex;gap:6px;align-items:center}.pd1 .cpk,.pd2 .cpk{flex:1;min-width:0}.pdep .pd2 input{width:96px!important;flex:none!important}.pdep .cpk{flex:1 1 0!important;width:auto!important}.pd1 .ib{flex:none}
 .top .tbtns .btn{flex-shrink:0;white-space:nowrap}.top .grow{min-width:0}.top .grow .sub{white-space:normal;overflow-wrap:anywhere;color:var(--mu);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .pjrp{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:14.5px}.pjrp input{width:20px;height:20px;flex:none}
+.stabs{margin:2px 0 12px}.card.fiche{padding:4px 14px}.fr{display:grid;grid-template-columns:118px 1fr;gap:10px;padding:10px 0;border-bottom:1px solid var(--ln);font-size:14px}.fr:last-child{border-bottom:0}.fr>span{color:var(--mu);font-size:12.5px;padding-top:1px}.alg{display:inline-block;background:#fde8e8;color:#a1202b;border-radius:8px;padding:2px 8px;margin:0 4px 4px 0;font-weight:600;font-size:13px}
+.tlf,.lpc,.tst,.fy{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.tlf .chip,.lpc .chip,.tst .chip,.fy .chip{cursor:pointer;padding:6px 11px}.tlf .chip.on,.lpc .chip.on,.tst .chip.on,.fy .chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}.lpc .chip.out{border-color:var(--re);color:var(--re)}.lpc .chip.out.on{color:var(--bg)}.tst .chip i{width:10px;height:10px;border-radius:3px;display:inline-block;margin-right:6px;vertical-align:-1px}
+.tlw{padding:4px 0}.tly{font-weight:700;font-size:12.5px;color:var(--mu);padding:10px 14px 2px}.tle{display:grid;grid-template-columns:56px 84px 1fr;gap:8px;width:100%;text-align:left;padding:9px 14px;border:0;background:none;color:var(--ink);border-bottom:1px solid var(--ln);font-size:13.5px;align-items:baseline}.tle:last-child{border-bottom:0}.tld{color:var(--mu);font-size:12px}.tlk{font-size:11.5px;font-weight:700;color:var(--tl)}.tl-lab .tlk{color:#4f7fd6}.tl-vac .tlk{color:#8e7cc3}.tl-dact .tlk{color:#c9875a}.tl-sym .tlk{color:var(--ye)}.tl-exam .tlk{color:#e06a3a}.tlt{min-width:0;overflow-wrap:anywhere}
+.lrow{display:grid;grid-template-columns:1fr 84px auto;gap:6px;margin-bottom:8px;padding:8px;border:1px solid var(--ln);border-radius:10px}.lrow input[name=lp_p]{grid-column:1/3}.lrow .ib{grid-column:3;grid-row:1}.lrow input[name=lp_v]{grid-column:1}.lrow input[name=lp_u]{grid-column:2/4}.lrow input[name=lp_lo]{grid-column:1}.lrow input[name=lp_hi]{grid-column:2/4}
+.dcard{padding:10px 8px}.dsvg{width:100%;max-width:520px;display:block;margin:0 auto}.tooth{cursor:pointer}.tsh{stroke:var(--ink);stroke-opacity:.35;stroke-width:1.2}.tooth.sel .tsh{stroke:var(--ink);stroke-opacity:1;stroke-width:2.4}.tnum{font-size:9.5px;fill:var(--mu)}.tooth.sel .tnum{fill:var(--ink);font-weight:700}.tmid{stroke:var(--ln);stroke-dasharray:3 3}.tlab{font-size:9px;fill:var(--mu)}
+.dleg2{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;margin-top:8px;justify-content:center}.dleg2 span{display:flex;align-items:center;gap:5px}.dleg2 i{width:11px;height:11px;border-radius:3px;display:inline-block}
+.todo{padding:4px 0;margin-bottom:10px}.tdo{display:flex;gap:10px;align-items:center;width:100%;text-align:left;padding:10px 14px;border:0;background:none;color:var(--ink);border-bottom:1px solid var(--ln);font-size:14px}.tdo:last-child{border-bottom:0}.tdo i{font-style:normal;font-size:11px}.tdo i.red{color:var(--re)}.tdo i.yel{color:var(--ye)}.tdo i.mu{color:var(--mu)}
 </style>
 </head>
 <body>
@@ -445,7 +452,7 @@ function moneyK(n,c){c=c||'MAD';const v=+n||0,a=Math.abs(v),d=a>=1000||Number.is
 const toMAD=(a,c,r)=>(+a||0)*((!c||c==='MAD')?1:(+r||1));
 
 /* ---------- vocab ---------- */
-const K={hday:'Journée santé',visit:'Visite médicale',doc:'Médecin',mes:'Mesure',med:'Traitement',sym:'Symptôme',mlog:'Prise',fb:'Remarque',ech:'Échéance',odo:'Relevé',goal:'Objectif',habit:'Habitude',task:'Tâche',evt:'Rendez-vous',log:'Fait',note:'Note',tx:'Opération',dos:'Dossier',acct:'Compte',cat:'Catégorie',bud:'Budget',rtx:'Opération récurrente'};
+const K={hprof:'Fiche médicale',vac:'Vaccin',lab:'Analyse',exam:'Examen',dact:'Soin dentaire',dstate:'Schéma dentaire',remb:'Dossier de remboursement',hday:'Journée santé',visit:'Visite médicale',doc:'Médecin',mes:'Mesure',med:'Traitement',sym:'Symptôme',mlog:'Prise',fb:'Remarque',ech:'Échéance',odo:'Relevé',goal:'Objectif',habit:'Habitude',task:'Tâche',evt:'Rendez-vous',log:'Fait',note:'Note',tx:'Opération',dos:'Dossier',acct:'Compte',cat:'Catégorie',bud:'Budget',rtx:'Opération récurrente'};
 const LOGT={note:'Note',journal:'Réflexion',appel:'Appel',reunion:'Réunion',visite:'Visite',demarche:'Démarche',decision:'Décision',travail:'Séance de travail',bilan:'Bilan du jour'};
 const DST={actif:'Actif',attente:'En attente',clos:'Clos',archive:'Archivé'};
 const DCAT=['Administratif','Véhicule','Logement','Assurance','Abonnement','Santé','Professionnel','Formation','Projet','Personnel'];
@@ -1386,7 +1393,188 @@ function vHealthAuto(){const hd=L('hday').sort((a,b)=>a.d.localeCompare(b.d)),na
  ${hd.some(x=>x.rhr)?`<div class="hvdh" style="margin-top:14px">FC au repos · 14 jours</div>${hcnBars(ds.map(d=>(by[d]||{}).rhr||0),lb,'var(--re)',v=>String(v))}`:''}
  <p class="hint" style="margin:10px 0 0">${c&&c.last?'Dernière synchronisation : '+esc(new Date(c.last).toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})):'Pas encore synchronisé.'}${native?'':' · Synchronisation depuis l’app Android.'}</p></div>`}
 
-function vSante(){if(S.sp&&SP[S.sp])return vSanteP(S.sp);const td=today(),doses=medDoses(td),meds=L('med').filter(md=>!md.arch).sort(byT),syms=L('sym').sort((a,b)=>(!!b.ongoing-!!a.ongoing)||symEnd(b).localeCompare(symEnd(a))||(b.d+(b.tm||'')).localeCompare(a.d+(a.tm||''))).slice(0,8);
+/* ---------- Carnet de santé : fiche, frise, analyses, vaccins, examens, dentaire, remboursements ---------- */
+const BLOOD=['A+','A−','B+','B−','AB+','AB−','O+','O−'];
+const lns=s=>String(s||'').split('\n').map(x=>x.trim()).filter(Boolean);
+const prof=()=>get('hprof')||{id:'hprof',k:'hprof'};
+const numFr=x=>{const n=parseFloat(String(x??'').replace(/\s/g,'').replace(',','.'));return isNaN(n)?'':n};
+const fmtN=v=>v===''||v==null?'':String(Math.round(+v*1000)/1000).replace('.',',');
+const dlg=(d)=>d?FS.format(pd(d))+' '+d.slice(0,4):'';
+const phBlock=()=>`<div class="phs" id="phs"></div><label class="btn ghost sm" id="phl" style="display:inline-flex;align-items:center;gap:8px;align-self:flex-start">${IC.cam.replace('<svg','<svg width="18" height="18"')} Joindre des photos (ordonnance, résultat…)<input type="file" id="phin" accept="image/*" multiple hidden></label>`;
+function printHtml(title,body){const html=`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>${esc(title)}</title><style>body{font:13px/1.45 system-ui,sans-serif;color:#111;margin:14mm}h1{font-size:20px;margin:0 0 2px}h2{font-size:14px;margin:14px 0 6px;border-bottom:1px solid #bbb;padding-bottom:3px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:4px 6px;text-align:left;vertical-align:top}.al{color:#b00020;font-weight:700}.mu{color:#555}ul{margin:4px 0;padding-left:18px}</style></head><body>${body}</body></html>`;
+ const fr=document.createElement('iframe');fr.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';document.body.appendChild(fr);fr.srcdoc=html;fr.onload=()=>{try{fr.contentWindow.focus();fr.contentWindow.print()}catch(e){toast('Impression indisponible ici')}setTimeout(()=>fr.remove(),60000)}}
+/* dépense liée (visite, soin dentaire, analyse, examen) */
+function linkExp(it,label,payee){const cost=numFr(it.cost);if(cost>0){const ex=it.tx&&get(it.tx);if(!ex){const ac=defAcct(),a=typeof ac==='string'?ac:(ac&&ac.id)||'',acO=get(a);const tx={id:nid(),k:'tx',type:'exp',t:label,pay:payee||'',amt:cost,cur:(acO&&acO.cur)||'MAD',rate:'',d:it.d,st:'paye',acct:a||'',cid:'',note:'Santé'};put(tx);it.tx=tx.id}else if(+ex.amt!==cost||ex.d!==it.d)put(Object.assign(clone(ex),{amt:cost,d:it.d}))}
+ else if(it.tx&&get(it.tx)){del(it.tx);it.tx=''}}
+/* ===== fiche médicale ===== */
+function fProf(it){const p=it,docs=L('doc').sort(byT),ice=p.ice||[];
+ return`<div class="two">${inp('nom','Nom et prénom',p.nom||'')}${inp('naiss','Date de naissance',p.naiss||'','date')}</div>
+ ${sel('blood','Groupe sanguin',p.blood||'',[['','Inconnu'],...BLOOD.map(b=>[b,b])])}
+ ${area('allerg','Allergies et intolérances (une par ligne)',p.allerg||'',60)}
+ ${area('chron','Maladies chroniques (une par ligne)',p.chron||'',60)}
+ ${area('ant','Antécédents : opérations, hospitalisations, maladies passées (ex. 2019 · Appendicectomie)',p.ant||'',80)}
+ ${area('fam','Antécédents familiaux (ex. Père · diabète)',p.fam||'',60)}
+ <fieldset><legend>Contacts d’urgence</legend>${[0,1].map(i=>`<div class="two">${inp('ice'+i+'n','Nom',(ice[i]||{}).n||'')}${inp('ice'+i+'t','Téléphone',(ice[i]||{}).t||'','tel')}</div>${inp('ice'+i+'r','Lien (épouse, frère…)',(ice[i]||{}).r||'')}`).join('')}</fieldset>
+ ${sel('gp','Médecin traitant',p.gp||'',[['','—'],...docs.map(d=>[d.id,d.t+(d.spec?' · '+d.spec:'')])])}
+ <fieldset><legend>Couverture maladie</legend><div class="two">${sel('amo','Assurance obligatoire',p.amo||'',[['','—'],['CNSS','AMO · CNSS'],['CNOPS','AMO · CNOPS'],['Autre','Autre']])}${inp('amon','N° d’immatriculation',p.amon||'')}</div><div class="two">${inp('mut','Mutuelle ou assurance complémentaire',p.mut||'')}${inp('mutn','N° d’adhérent',p.mutn||'')}</div></fieldset>
+ ${area('wish','Volontés (don d’organes, transfusion, personne de confiance…)',p.wish||'',60)}${area('note','Note',p.note||'',50)}`}
+function saveProf(it,v){const s=x=>String(x||'').trim();Object.assign(it,{nom:s(v.nom),naiss:v.naiss||'',blood:v.blood||'',allerg:s(v.allerg),chron:s(v.chron),ant:s(v.ant),fam:s(v.fam),gp:v.gp||'',amo:v.amo||'',amon:s(v.amon),mut:s(v.mut),mutn:s(v.mutn),wish:s(v.wish),note:s(v.note),
+ ice:[0,1].map(i=>({n:s(v['ice'+i+'n']),t:s(v['ice'+i+'t']),r:s(v['ice'+i+'r'])})).filter(c=>c.n||c.t)})}
+function vFiche(){const p=prof(),gp=p.gp&&get(p.gp),meds=L('med').filter(m=>!m.arch&&(!m.end||m.end>=today())).sort(byT);
+ const r=(l,v,cls)=>`<div class="fr"><span>${l}</span><div class="${cls||''}">${v||'<span class="mu">À compléter</span>'}</div></div>`,ul=s=>lns(s).map(esc).join('<br>');
+ return`<div class="gh"><h3>Fiche médicale</h3><span><button class="tl" data-a="hEdit" style="min-height:40px;font-weight:600">Modifier</button></span></div>
+ <div class="card fiche">${r('Groupe sanguin',esc(p.blood||''))}${r('Allergies',lns(p.allerg).map(a=>`<span class="alg">${esc(a)}</span>`).join(' '),'')}${r('Maladies chroniques',ul(p.chron))}${r('Traitements en cours',meds.map(m=>esc(m.t+(m.dose?' '+m.dose:''))).join('<br>'))}${r('Antécédents',ul(p.ant))}${r('Antécédents familiaux',ul(p.fam))}
+ ${r('Contacts d’urgence',(p.ice||[]).map(c=>`${esc(c.n)}${c.r?' ('+esc(c.r)+')':''}${c.t?` · <a href="tel:${esc(c.t.replace(/\s/g,''))}">${esc(c.t)}</a>`:''}`).join('<br>'))}${r('Médecin traitant',gp?esc(gp.t+(gp.tel?' · '+gp.tel:'')):'')}
+ ${r('Couverture',[p.amo?('AMO '+p.amo+(p.amon?' n° '+p.amon:'')):'',p.mut?(p.mut+(p.mutn?' n° '+p.mutn:'')):''].filter(Boolean).map(esc).join('<br>'))}${p.wish?r('Volontés',ul(p.wish)):''}</div>
+ <div class="acts"><button class="btn sm" data-a="hIce">Fiche d’urgence (PDF)</button><button class="btn sm ghost" data-a="hFull">Carnet complet (PDF)</button></div>`}
+function iceHtml(full){const p=prof(),meds=L('med').filter(m=>!m.arch&&(!m.end||m.end>=today())),age=p.naiss?Math.floor((pd(today())-pd(p.naiss))/31557600000):'';
+ let h=`<h1>${full?'Carnet de santé':'Fiche d’urgence'}${p.nom?' · '+esc(p.nom):''}</h1><p class="mu">${p.naiss?'Né le '+esc(dlg(p.naiss))+(age!==''?' ('+age+' ans)':''):''} · mise à jour ${esc(dlg(today()))}</p>
+ <table><tr><th>Groupe sanguin</th><td>${esc(p.blood||'inconnu')}</td></tr><tr><th>Allergies</th><td class="al">${lns(p.allerg).map(esc).join(', ')||'aucune connue'}</td></tr><tr><th>Maladies chroniques</th><td>${lns(p.chron).map(esc).join(', ')||'—'}</td></tr>
+ <tr><th>Traitements</th><td>${meds.map(m=>esc(m.t+(m.dose?' '+m.dose:'')+((m.mom||[]).length?' · '+(m.mom||[]).map(x=>(MOM.find(y=>y[0]===x)||[])[1]||x).join(', '):''))).join('<br>')||'—'}</td></tr>
+ <tr><th>Contacts d’urgence</th><td>${(p.ice||[]).map(c=>esc(c.n+(c.r?' ('+c.r+')':'')+(c.t?' · '+c.t:''))).join('<br>')||'—'}</td></tr>
+ <tr><th>Médecin traitant</th><td>${esc(((get(p.gp)||{}).t||'—')+((get(p.gp)||{}).tel?' · '+get(p.gp).tel:''))}</td></tr><tr><th>Couverture</th><td>${esc([p.amo?'AMO '+p.amo+(p.amon?' n° '+p.amon:''):'',p.mut?p.mut+(p.mutn?' n° '+p.mutn:''):''].filter(Boolean).join(' · ')||'—')}</td></tr>${p.wish?`<tr><th>Volontés</th><td>${lns(p.wish).map(esc).join('<br>')}</td></tr>`:''}</table>`;
+ if(full){h+=`<h2>Antécédents</h2><ul>${lns(p.ant).map(x=>`<li>${esc(x)}</li>`).join('')||'<li>—</li>'}</ul><h2>Antécédents familiaux</h2><ul>${lns(p.fam).map(x=>`<li>${esc(x)}</li>`).join('')||'<li>—</li>'}</ul>`;
+  h+=`<h2>Vaccins</h2><table><tr><th>Vaccin</th><th>Date</th><th>Rappel</th></tr>${L('vac').sort((a,b)=>b.d.localeCompare(a.d)).map(v=>`<tr><td>${esc(v.t)}</td><td>${esc(dlg(v.d))}</td><td>${esc(dlg(v.next))}</td></tr>`).join('')}</table>`;
+  h+=`<h2>Historique</h2><table><tr><th>Date</th><th>Événement</th></tr>${tlEvents().slice(0,80).map(e=>`<tr><td>${esc(dlg(e.d))}</td><td>${esc(e.k+' · '+e.t)}</td></tr>`).join('')}</table>`;
+  const ls=L('lab').sort((a,b)=>b.d.localeCompare(a.d)).slice(0,6);if(ls.length)h+=`<h2>Dernières analyses</h2>${ls.map(l=>`<p><b>${esc(dlg(l.d))}</b> ${esc(l.t||'')}</p><table>${(l.items||[]).map(x=>`<tr><td>${esc(x.p)}</td><td class="${labOut(x)?'al':''}">${esc(fmtN(x.v)+' '+(x.u||''))}</td><td class="mu">${esc(labRng(x))}</td></tr>`).join('')}</table>`).join('')}`;
+  const ds=dentStates(),ab=Object.entries(ds).filter(([n,s])=>s.st!=='saine');if(ab.length)h+=`<h2>Dentaire</h2><ul>${ab.map(([n,s])=>`<li>Dent ${n} : ${esc(TST[s.st][0])}</li>`).join('')}</ul>`}
+ return h}
+/* ===== frise chronologique ===== */
+const TLK={visit:'Visite',lab:'Analyse',exam:'Examen',vac:'Vaccin',dact:'Dentaire',med:'Traitement',sym:'Symptôme'};
+function tlEvents(){const ev=[],doc=id=>(get(id)||{}).t||'';
+ L('visit').forEach(v=>ev.push({d:v.d,ty:'visit',k:'Visite',id:v.id,t:[doc(v.doc),v.motif,v.diag&&'diagnostic : '+v.diag].filter(Boolean).join(' · ')||'Visite'}));
+ L('lab').forEach(l=>{const o=(l.items||[]).filter(labOut).length;ev.push({d:l.d,ty:'lab',k:'Analyse',id:l.id,t:(l.t||'Bilan')+' · '+(l.items||[]).length+' paramètre'+((l.items||[]).length>1?'s':'')+(o?' · '+o+' hors norme':'')})});
+ L('exam').forEach(x=>ev.push({d:x.d,ty:'exam',k:x.ty||'Examen',id:x.id,t:[x.t,x.res&&x.res.slice(0,80)].filter(Boolean).join(' · ')||x.ty}));
+ L('vac').forEach(x=>ev.push({d:x.d,ty:'vac',k:'Vaccin',id:x.id,t:x.t}));
+ L('dact').filter(a=>a.st!=='prevu').forEach(a=>ev.push({d:a.d,ty:'dact',k:'Dentaire',id:a.id,t:(DACT[a.act]||DACT.autre)[0]+((a.teeth||[]).length?' · dent '+a.teeth.join(', '):'')}));
+ L('med').filter(m=>m.start).forEach(m=>ev.push({d:m.start,ty:'med',k:'Traitement',id:m.id,t:'Début : '+m.t+(m.dose?' '+m.dose:'')}));
+ L('sym').forEach(s=>ev.push({d:s.d,ty:'sym',k:'Symptôme',id:s.id,t:s.t+(symDays(s)>1?' · '+symDays(s)+' jours':'')}));
+ return ev.filter(e=>e.d).sort((a,b)=>b.d.localeCompare(a.d))}
+function vTimeline(){const f=S.tlf||'tout',ev=tlEvents().filter(e=>f==='tout'||e.ty===f),n=S.tln||40;let yr='',h='';
+ ev.slice(0,n).forEach(e=>{const y=e.d.slice(0,4);if(y!==yr){yr=y;h+=`<div class="tly">${y}</div>`}h+=`<button class="tle tl-${e.ty}" data-a="edit" data-id="${e.id}"><span class="tld">${esc(FS.format(pd(e.d)))}</span><span class="tlk">${esc(e.k)}</span><span class="tlt">${esc(e.t)}</span></button>`});
+ return`<div class="gh"><h3>Historique</h3></div><div class="chips tlf">${[['tout','Tout'],...Object.entries(TLK)].map(([k,l])=>`<button class="chip${f===k?' on':''}" data-a="tlf" data-id="${k}">${l}</button>`).join('')}</div>
+ <div class="card tlw">${h||'<div class="empty">Rien pour l’instant. Les visites, analyses, examens, vaccins et soins apparaissent ici au fil du temps.</div>'}</div>${ev.length>n?`<button class="btn sm ghost" data-a="tlMore">Voir plus</button>`:''}`}
+/* ===== analyses biologiques ===== */
+const LABP=[['Glycémie à jeun','g/L',.70,1.10],['HbA1c','%',4,5.7],['Cholestérol total','g/L','',2.00],['LDL cholestérol','g/L','',1.60],['HDL cholestérol','g/L',.40,''],['Triglycérides','g/L','',1.50],['Créatinine','mg/L',7,13],['Urée','g/L',.15,.45],['Acide urique','mg/L',35,70],['ASAT (TGO)','UI/L','',40],['ALAT (TGP)','UI/L','',41],['Gamma GT','UI/L','',60],['Hémoglobine','g/dL',13,17],['Leucocytes','/mm³',4000,10000],['Plaquettes','/mm³',150000,400000],['TSH','mUI/L',.4,4],['Vitamine D','ng/mL',30,100],['Ferritine','ng/mL',30,400],['CRP','mg/L','',5],['PSA','ng/mL','',4],['Sodium','mmol/L',136,145],['Potassium','mmol/L',3.5,5.1]];
+const labOut=x=>{const v=+x.v;return x.v!==''&&x.v!=null&&((x.lo!==''&&x.lo!=null&&v<+x.lo)||(x.hi!==''&&x.hi!=null&&v>+x.hi))};
+const labRng=x=>x.lo!==''&&x.lo!=null&&x.hi!==''&&x.hi!=null?fmtN(x.lo)+' – '+fmtN(x.hi):x.hi!==''&&x.hi!=null?'< '+fmtN(x.hi):x.lo!==''&&x.lo!=null?'> '+fmtN(x.lo):'';
+function labRow(x={}){return`<div class="lrow"><input name="lp_p" list="labdl" placeholder="Paramètre" value="${esc(x.p||'')}" autocomplete="off"><input name="lp_v" inputmode="decimal" placeholder="Valeur" value="${esc(fmtN(x.v))}"><input name="lp_u" placeholder="Unité" value="${esc(x.u||'')}"><input name="lp_lo" inputmode="decimal" placeholder="Norme min" value="${esc(fmtN(x.lo))}"><input name="lp_hi" inputmode="decimal" placeholder="Norme max" value="${esc(fmtN(x.hi))}"><button type="button" class="ib" data-a="vrowDel" aria-label="Retirer">✕</button></div>`}
+function fLab(it){if(!it.d)it.d=today();return`<div class="two">${inp('d','Date du prélèvement',it.d,'date','required')}${inp('t','Laboratoire ou intitulé',it.t||'','text','placeholder="Ex. Bilan annuel, Labo Pasteur"')}</div>
+ <div class="hint" style="margin:4px 0">Valeurs et normes du compte rendu. Les normes proposées sont des repères usuels : remplace-les par celles de ton laboratoire.</div><div id="lrows">${(it.items&&it.items.length?it.items:[{}]).map(labRow).join('')}</div><datalist id="labdl">${LABP.map(p=>`<option value="${esc(p[0])}">`).join('')}</datalist>
+ <button type="button" class="btn sm ghost" data-a="labAdd">+ Paramètre</button>${inp('cost','Coût (MAD)',it.cost||'','text','inputmode="decimal"')}${area('note','Note',it.note||'',50)}${phBlock()}`}
+function saveLab(it,v,fd){const P=fd.getAll('lp_p'),V=fd.getAll('lp_v'),U=fd.getAll('lp_u'),LO=fd.getAll('lp_lo'),HI=fd.getAll('lp_hi');
+ it.items=P.map((p,i)=>({p:String(p||'').trim(),v:numFr(V[i]),u:String(U[i]||'').trim(),lo:numFr(LO[i]),hi:numFr(HI[i])})).filter(x=>x.p&&x.v!=='');
+ Object.assign(it,{d:v.d,t:String(v.t||'').trim(),note:String(v.note||'').trim(),cost:numFr(v.cost),photos:it.photos||[]});linkExp(it,'Analyses '+(it.t||''),it.t||'Laboratoire')}
+function labSeries(p){const out=[];L('lab').forEach(l=>(l.items||[]).forEach(x=>{if(x.p===p)out.push({...x,d:l.d,id:l.id})}));return out.sort((a,b)=>a.d.localeCompare(b.d))}
+function vLabs(){const ls=L('lab').sort((a,b)=>b.d.localeCompare(a.d)),params=[...new Set(ls.flatMap(l=>(l.items||[]).map(x=>x.p)))].sort();
+ let h=`<div class="gh"><h3>Analyses biologiques</h3><button class="tl" data-a="newk" data-id="lab" style="min-height:40px;font-weight:600">+ Analyse</button></div>`;
+ if(S.labp&&params.includes(S.labp)){const se=labSeries(S.labp),last=se[se.length-1];h+=`<div class="card" style="padding:12px"><div class="gh" style="margin:0"><b>${esc(S.labp)}</b><button class="ib" data-a="labP" data-id="" aria-label="Fermer">✕</button></div>${labChart(se)}${card(se.slice().reverse().map((x,i,a)=>{const pv=a[i+1],dv=pv?+x.v-+pv.v:null;return row({a:'edit',id:x.id,title:`<span class="${labOut(x)?'red':''}">${esc(fmtN(x.v)+' '+(x.u||''))}</span>`,meta:esc(dlg(x.d)+(labRng(x)?' · norme '+labRng(x):'')),act:dv!=null&&dv!==0?`<small class="mu">${dv>0?'▲ +':'▼ '}${esc(fmtN(dv))}</small>`:''})}),'')}</div>`}
+ if(params.length)h+=`<div class="chips lpc">${params.map(p=>{const se=labSeries(p),l=se[se.length-1];return`<button class="chip${S.labp===p?' on':''}${labOut(l)?' out':''}" data-a="labP" data-id="${esc(p)}">${esc(p)} · ${esc(fmtN(l.v))}</button>`}).join('')}</div>`;
+ h+=card(ls.slice(0,8).map(l=>{const o=(l.items||[]).filter(labOut);return row({a:'edit',id:l.id,title:esc(l.t||'Analyse'),meta:esc(dlg(l.d)+' · '+(l.items||[]).length+' paramètre'+((l.items||[]).length>1?'s':'')+((l.photos||[]).length?' · '+l.photos.length+' photo'+(l.photos.length>1?'s':''):'')),act:o.length?`<small class="red">${o.length} hors norme</small>`:''})}),'Aucune analyse. Saisis les valeurs d’un compte rendu pour suivre leur évolution.');
+ return h}
+function labChart(se){if(se.length<2)return'';const W=320,H=130,L0=36,T=10,B=18,vs=se.map(x=>+x.v),lo=+se[se.length-1].lo,hi=+se[se.length-1].hi,all=vs.concat([lo||vs[0],hi||vs[0]].filter(x=>!isNaN(x)));let mn=Math.min(...all),mx=Math.max(...all);if(mx===mn){mx+=1;mn-=1}const pad_=(mx-mn)*.12;mn-=pad_;mx+=pad_;
+ const X=i=>L0+i*(W-L0-6)/(se.length-1),Y=v=>T+(1-(v-mn)/(mx-mn))*(H-T-B);let g='';
+ if(!isNaN(lo)&&se[se.length-1].lo!==''||!isNaN(hi)&&se[se.length-1].hi!==''){const y1=Y(se[se.length-1].hi!==''?hi:mx),y2=Y(se[se.length-1].lo!==''?lo:mn);g+=`<rect x="${L0}" y="${y1}" width="${W-L0-6}" height="${Math.max(0,y2-y1)}" fill="${ZC.ok}" opacity=".12"/>`}
+ [mn,mx].forEach(v=>g+=`<text x="${L0-4}" y="${Y(v)+3}" text-anchor="end">${esc(fmtN(Math.round(v*100)/100))}</text>`);
+ g+=`<polyline fill="none" stroke="var(--tl)" stroke-width="2" points="${se.map((x,i)=>X(i)+','+Y(+x.v)).join(' ')}"/>`+se.map((x,i)=>`<circle cx="${X(i)}" cy="${Y(+x.v)}" r="3.2" fill="${labOut(x)?'var(--re)':'var(--tl)'}"/>`).join('');
+ g+=`<text x="${L0}" y="${H-4}">${esc(FS.format(pd(se[0].d)))}</text><text x="${W-6}" y="${H-4}" text-anchor="end">${esc(FS.format(pd(se[se.length-1].d)))}</text>`;
+ return`<svg viewBox="0 0 ${W} ${H}" class="sline" role="img" aria-label="Évolution">${g}</svg>`}
+/* ===== vaccins ===== */
+const VACS=['Tétanos · diphtérie · polio (dTP)','Grippe saisonnière','COVID-19','Hépatite B','Hépatite A','Pneumocoque','Zona','Méningocoque','Fièvre jaune','Typhoïde','Rage','ROR (rougeole, oreillons, rubéole)'];
+function fVac(it){if(!it.d)it.d=today();return`<label><span>Vaccin</span><input name="t" list="vacdl" required value="${esc(it.t||'')}" autocomplete="off"></label><datalist id="vacdl">${VACS.map(v=>`<option value="${esc(v)}">`).join('')}</datalist>
+ <div class="two">${inp('d','Date',it.d,'date','required')}${inp('next','Rappel prévu le',it.next||'','date')}</div><div class="two">${inp('lot','N° de lot',it.lot||'')}${inp('lieu','Lieu ou médecin',it.lieu||'')}</div>${area('note','Note',it.note||'',50)}${phBlock()}`}
+function vVacs(){const vs=L('vac').sort((a,b)=>b.d.localeCompare(a.d)),td=today();
+ return`<div class="gh"><h3>Vaccins</h3><button class="tl" data-a="newk" data-id="vac" style="min-height:40px;font-weight:600">+ Vaccin</button></div>`+card(vs.map(v=>{const late=v.next&&v.next<td,soon=v.next&&!late&&v.next<=addD(td,30);return row({a:'edit',id:v.id,title:esc(v.t),meta:esc(dlg(v.d)+(v.lieu?' · '+v.lieu:'')),act:v.next?`<small class="${late?'red':soon?'yel':'mu'}">rappel ${esc(FS.format(pd(v.next)))}${v.next.slice(0,4)!==td.slice(0,4)?' '+v.next.slice(0,4):''}</small>`:''})}),'Aucun vaccin noté. Reprends ton carnet papier : date et rappel suffisent.')}
+/* ===== examens et séjours ===== */
+const EXT=['Radiographie','Échographie','Scanner','IRM','ECG','Épreuve d’effort','Endoscopie','Hospitalisation','Intervention chirurgicale','Autre examen'];
+function fExam(it){if(!it.d)it.d=today();const docs=L('doc').sort(byT);return`${sel('ty','Type',it.ty||'Radiographie',EXT.map(x=>[x,x]))}<div class="two">${inp('d','Date',it.d,'date','required')}${inp('end','Fin (séjour)',it.end||'','date')}</div>${inp('t','Intitulé ou zone',it.t||'','text','placeholder="Ex. Échographie abdominale"')}
+ <div class="two">${inp('lieu','Lieu (clinique, centre)',it.lieu||'')}${sel('doc','Médecin',it.doc||'',[['','—'],...docs.map(d=>[d.id,d.t+(d.spec?' · '+d.spec:'')])])}</div>${area('res','Conclusion du compte rendu',it.res||'',90)}${inp('cost','Coût (MAD)',it.cost||'','text','inputmode="decimal"')}${phBlock()}`}
+function vExams(){const xs=L('exam').sort((a,b)=>b.d.localeCompare(a.d));
+ return`<div class="gh"><h3>Examens et séjours</h3><button class="tl" data-a="newk" data-id="exam" style="min-height:40px;font-weight:600">+ Examen</button></div>`+card(xs.slice(0,8).map(x=>row({a:'edit',id:x.id,title:esc(x.ty+(x.t?' · '+x.t:'')),meta:esc([dlg(x.d)+(x.end&&x.end>x.d?' → '+FS.format(pd(x.end)):''),x.lieu,x.res&&x.res.slice(0,90)].filter(Boolean).join(' · ')),act:(x.photos||[]).length?`<small class="mu">${x.photos.length} doc.</small>`:''})),'Aucun examen noté (radio, écho, IRM, hospitalisation…).')}
+/* ===== dentaire ===== */
+const TST={saine:['Saine','#e6e9f0'],soin:['À soigner','#e5484d'],obt:['Soignée','#2f9e8f'],devit:['Dévitalisée','#8e7cc3'],cour:['Couronne','#e8a33d'],bridge:['Bridge','#c9875a'],impl:['Implant','#4f7fd6'],abs:['Absente','none']};
+const DACT={ctrl:['Contrôle','',1],detar:['Détartrage','',1],carie:['Carie détectée','soin'],obt:['Obturation (composite, amalgame)','obt'],devit:['Traitement de canal (dévitalisation)','devit'],cour:['Couronne','cour'],bridge:['Bridge','bridge'],ext:['Extraction','abs'],impl:['Implant','impl'],radio:['Radiographie',''],autre:['Autre soin','']};
+const FDI=[18,17,16,15,14,13,12,11,21,22,23,24,25,26,27,28,48,47,46,45,44,43,42,41,31,32,33,34,35,36,37,38];
+const TW={1:17,2:16,3:18,4:18,5:18,6:22,7:21,8:20};
+function dentStates(){const ds=(get('dstate')||{}).t||{},ev=[];
+ L('dact').filter(a=>a.st!=='prevu'&&DACT[a.act]&&DACT[a.act][1]).forEach(a=>(a.teeth||[]).forEach(n=>ev.push({n,st:DACT[a.act][1],d:a.d,o:0})));
+ Object.entries(ds).forEach(([n,x])=>ev.push({n:+n,st:x.st,d:x.d||'0000',o:1}));ev.sort((a,b)=>a.d.localeCompare(b.d)||a.o-b.o);
+ const out={};FDI.forEach(n=>out[n]={st:'saine'});ev.forEach(e=>{if(out[e.n])out[e.n]={st:e.st,d:e.d}});return out}
+const dentTodo=()=>{const s=new Set();L('dact').filter(a=>a.st==='prevu').forEach(a=>(a.teeth||[]).forEach(n=>s.add(+n)));return s};
+function dentSvg(){const st=dentStates(),todo=dentTodo(),W=340;let x=2,g='';const pos={};
+ const place=(arr,y,h,up)=>{let xx=2;arr.forEach((n,i)=>{if(i===8)xx+=6;const w=TW[n%10];pos[n]=[xx,y,w,h,up];xx+=w+2})};
+ place(FDI.slice(0,16),26,42,1);place(FDI.slice(16),102,42,0);
+ FDI.forEach(n=>{const[x0,y,w,h,up]=pos[n],s=st[n].st,c=TST[s][1],sel=S.tooth===n,t=n%10,rx=t>=6?7:t===3?9:5;
+  const shape=t===3?`<path d="M${x0} ${up?y+h-6:y+6}Q${x0} ${up?y:y+h} ${x0+w/2} ${up?y-2:y+h+2}Q${x0+w} ${up?y:y+h} ${x0+w} ${up?y+h-6:y+6}V${up?y+h-4:y+4}Q${x0+w} ${up?y+h:y} ${x0+w/2} ${up?y+h:y}Q${x0} ${up?y+h:y} ${x0} ${up?y+h-4:y+4}Z"`:`<rect x="${x0}" y="${y}" width="${w}" height="${h}" rx="${rx}"`;
+  g+=`<g data-a="tooth" data-id="${n}" class="tooth${sel?' sel':''}" role="button" aria-label="Dent ${n} : ${TST[s][0]}">${shape} fill="${c==='none'?'transparent':c}" ${c==='none'?'stroke-dasharray="3 2"':''} class="tsh"/>${todo.has(n)?`<circle cx="${x0+w/2}" cy="${up?y+h+7:y-7}" r="3.2" fill="#e5484d"/>`:''}<text x="${x0+w/2}" y="${up?y-6:y+h+14}" text-anchor="middle" class="tnum">${n}</text></g>`});
+ g+=`<line x1="170" y1="12" x2="170" y2="160" class="tmid"/><text x="4" y="94" class="tlab">Droite</text><text x="336" y="94" text-anchor="end" class="tlab">Gauche</text>`;
+ return`<svg viewBox="0 0 ${W} 168" class="dsvg" role="img" aria-label="Schéma dentaire">${g}</svg><div class="dleg2">${Object.entries(TST).map(([k,[l,c]])=>`<span><i style="${c==='none'?'border:1.5px dashed var(--mu)':'background:'+c}"></i>${l}</span>`).join('')}<span><i style="background:#e5484d;border-radius:50%"></i>Soin prévu</span></div>`}
+function dentCtrl(){const l=L('dact').filter(a=>a.st!=='prevu'&&(a.act==='ctrl'||a.act==='detar')).map(a=>a.d).sort().pop();if(!l)return{last:'',next:'',late:true};const nx=addD(l,365);return{last:l,next:nx,late:nx<today()}}
+function vDent(){const st=dentStates(),plan=L('dact').filter(a=>a.st==='prevu').sort((a,b)=>(+a.pri||2)-(+b.pri||2)||(a.d||'').localeCompare(b.d||'')),hist=L('dact').filter(a=>a.st!=='prevu').sort((a,b)=>b.d.localeCompare(a.d)),ct=dentCtrl(),n=S.tooth;
+ const cnt=k=>FDI.filter(x=>st[x].st===k).length,sumDev=plan.reduce((s,a)=>s+(+a.cost||0),0);
+ let h=`<div class="sacts"><button class="btn sm" data-a="dNew" data-id="fait">+ Soin fait</button><button class="btn sm ghost" data-a="dNew" data-id="prevu">+ Soin prévu</button></div>
+ <div class="kpis">${[['À soigner',cnt('soin'),'red'],['Soignées',cnt('obt')+cnt('devit')+cnt('cour')+cnt('bridge'),''],['Implants',cnt('impl'),''],['Absentes',cnt('abs'),'']].map(([l,v,c])=>`<div class="kpi"><span>${l}</span><b class="${v&&c?c:''}">${v}</b></div>`).join('')}</div>
+ <div class="card dcard">${dentSvg()}<p class="hint" style="margin:6px 0 0">Vue de face : ta droite est à gauche du schéma. Touche une dent pour son historique ou pour changer son état.</p></div>`;
+ if(n&&st[n]){const acts=L('dact').filter(a=>(a.teeth||[]).includes(n)).sort((a,b)=>(b.d||'').localeCompare(a.d||''));
+  h+=`<div class="card" style="padding:12px" id="dtooth"><div class="gh" style="margin:0"><b>Dent ${n} · ${esc(TST[st[n].st][0])}</b><button class="ib" data-a="tooth" data-id="${n}" aria-label="Fermer">✕</button></div>
+  <div class="chips tst">${Object.entries(TST).map(([k,[l,c]])=>`<button class="chip${st[n].st===k?' on':''}" data-a="tSet" data-id="${n}|${k}"><i style="${c==='none'?'border:1.5px dashed var(--mu)':'background:'+c}"></i>${l}</button>`).join('')}</div>
+  <div class="acts"><button class="btn sm" data-a="dNew" data-id="fait|${n}">+ Soin fait</button><button class="btn sm ghost" data-a="dNew" data-id="prevu|${n}">+ Soin prévu</button></div>
+  ${card(acts.map(a=>row({a:'edit',id:a.id,title:esc((DACT[a.act]||DACT.autre)[0]),meta:esc([a.st==='prevu'?'prévu':dlg(a.d),(get(a.doc)||{}).t,a.note].filter(Boolean).join(' · ')),act:a.cost?`<small class="mu">${esc(money(+a.cost))}</small>`:''})),'Aucun soin noté sur cette dent.')}</div>`}
+ h+=`<div class="gh"><h3>Plan de traitement</h3>${sumDev?`<small class="mu">devis ${esc(money(sumDev))}</small>`:''}</div>`+card(plan.map(a=>row({a:'edit',id:a.id,title:esc((DACT[a.act]||DACT.autre)[0]+((a.teeth||[]).length?' · dent '+a.teeth.join(', '):'')),meta:esc([['','Urgent','Normal','Plus tard'][+a.pri||2],a.d?'prévu le '+FS.format(pd(a.d)):'',(get(a.doc)||{}).t,a.cost?'devis '+money(+a.cost):''].filter(Boolean).join(' · ')),act:`<button class="btn sm ghost" data-a="dDone" data-id="${a.id}">Fait</button>`})),'Aucun soin prévu.');
+ h+=`<div class="gh"><h3>Contrôle annuel</h3></div><div class="card" style="padding:12px"><p style="margin:0">${ct.last?`Dernier contrôle ou détartrage : <b>${esc(dlg(ct.last))}</b>. Prochain conseillé : <b class="${ct.late?'red':''}">${esc(dlg(ct.next))}</b>${ct.late?' (en retard)':''}.`:'Aucun contrôle noté : ajoute ton dernier passage chez le dentiste.'}</p></div>`;
+ h+=`<div class="gh"><h3>Historique dentaire</h3></div>`+card(hist.slice(0,12).map(a=>row({a:'edit',id:a.id,title:esc((DACT[a.act]||DACT.autre)[0]+((a.teeth||[]).length?' · dent '+a.teeth.join(', '):'')),meta:esc([dlg(a.d),(get(a.doc)||{}).t,a.note].filter(Boolean).join(' · ')),act:a.cost?`<small class="mu">${esc(money(+a.cost))}</small>`:''})),'Aucun soin enregistré.');
+ return h}
+function fDact(it){if(it.st==null)it.st='fait';if(!it.d&&it.st==='fait')it.d=today();const docs=L('doc').sort((a,b)=>(/dent/i.test(b.spec||'')-/dent/i.test(a.spec||''))||byT(a,b)),dd=docs.find(d=>/dent/i.test(d.spec||''));
+ return`${sel('st','Statut',it.st,[['fait','Soin fait'],['prevu','Soin prévu (plan de traitement)']])}${sel('act','Acte',it.act||'obt',Object.entries(DACT).map(([k,v])=>[k,v[0]]))}
+ ${inp('teeth','Dents concernées (numéros FDI, ex. 16, 26)',(it.teeth||[]).join(', '),'text','inputmode="numeric" placeholder="Vide = bouche entière (contrôle, détartrage)"')}
+ <div class="two">${inp('d','Date',it.d||'','date')}${sel('pri','Priorité (soin prévu)',String(it.pri||2),[['1','Urgent'],['2','Normal'],['3','Plus tard']])}</div>
+ ${sel('doc','Dentiste',it.doc||(dd?dd.id:(docs.length?'':'__new')),[['','—'],...docs.map(d=>[d.id,d.t+(d.spec?' · '+d.spec:'')]),['__new','+ Nouveau dentiste…']])}<div class="dnewdoc" hidden>${inp('docn','Nom du dentiste','','text','placeholder="Ex. Dr Bennani"')}</div>
+ ${inp('cost','Coût ou devis (MAD)',it.cost||'','text','inputmode="decimal"')}${area('note','Note',it.note||'',50)}${phBlock()}`}
+function saveDact(it,v){const teeth=String(v.teeth||'').split(/[^0-9]+/).map(Number).filter(n=>FDI.includes(n)),bad=String(v.teeth||'').split(/[^0-9]+/).filter(Boolean).filter(x=>!FDI.includes(+x));
+ if(bad.length){toast('Numéro de dent inconnu : '+bad.join(', ')+' (11–18, 21–28, 31–38, 41–48)');return false}
+ if(v.st==='fait'&&!v.d){toast('Indique la date du soin');return false}
+ let doc=v.doc||'';if(doc==='__new'){const nm=String(v.docn||'').trim();if(!nm){toast('Indique le nom du dentiste');return false}const d={id:nid(),k:'doc',t:nm,spec:'Dentiste'};put(d);doc=d.id}
+ Object.assign(it,{st:v.st==='prevu'?'prevu':'fait',act:v.act||'autre',teeth,d:v.d||'',pri:+v.pri||2,doc,cost:numFr(v.cost),note:String(v.note||'').trim(),photos:it.photos||[]});
+ if(it.st==='fait')linkExp(it,'Dentiste · '+(DACT[it.act]||DACT.autre)[0],(get(doc)||{}).t||'Dentiste');else if(it.tx&&get(it.tx)){del(it.tx);it.tx=''}}
+/* ===== remboursements ===== */
+const RBS=[['prep','À déposer'],['dep','Déposé'],['val','Validé'],['paye','Remboursé'],['refus','Refusé']];
+const rbOf=src=>L('remb').find(r=>r.src===src);
+function healthCosts(y){const out=[],add=(it,t,d)=>{if(+it.cost>0&&d&&d.slice(0,4)===y)out.push({id:it.id,t,d,amt:+it.cost,k:it.k})};
+ L('visit').forEach(v=>add(v,'Consultation '+((get(v.doc)||{}).t||''),v.d));L('dact').filter(a=>a.st!=='prevu').forEach(a=>add(a,'Dentiste · '+(DACT[a.act]||DACT.autre)[0],a.d));L('lab').forEach(l=>add(l,'Analyses '+(l.t||''),l.d));L('exam').forEach(x=>add(x,x.ty+(x.t?' · '+x.t:''),x.d));
+ L('remb').filter(r=>!r.src&&(r.d||'').slice(0,4)===y&&+r.frais>0).forEach(r=>out.push({id:r.id,t:r.t,d:r.d,amt:+r.frais,k:'remb',self:1}));return out.sort((a,b)=>b.d.localeCompare(a.d))}
+function fRemb(it){const p=prof();if(!it.org)it.org=p.amo?'AMO '+p.amo:'AMO CNSS';if(!it.st)it.st='prep';const src=it.src&&get(it.src);
+ return`${src?`<p class="hint" style="margin-top:0">Pour : ${esc(it.t||'')}</p>`:inp('t','Objet (soins concernés)',it.t||'','text','required')}
+ <div class="two">${sel('org','Organisme',it.org,[['AMO CNSS','AMO · CNSS'],['AMO CNOPS','AMO · CNOPS'],['Mutuelle','Mutuelle'],['Assurance','Assurance privée'],['Autre','Autre']])}${inp('frais','Frais engagés (MAD)',fmtN(it.frais),'text','inputmode="decimal"')}</div>
+ <div class="two">${inp('d','Date des soins',it.d||today(),'date')}${sel('st','État',it.st,RBS)}</div>
+ <div class="two">${inp('dd','Déposé le',it.dd||'','date')}${inp('dv','Validé le',it.dv||'','date')}</div>
+ <div class="two">${inp('dp','Remboursé le',it.dp||'','date')}${inp('amt','Montant remboursé (MAD)',fmtN(it.amt),'text','inputmode="decimal"')}</div>
+ ${inp('ref','N° de dossier',it.ref||'')}${area('miss','Pièces manquantes ou motif de refus',it.miss||'',50)}${area('note','Note',it.note||'',40)}`}
+function saveRemb(it,v){const s=x=>String(x||'').trim();Object.assign(it,{t:it.src?it.t:s(v.t),org:v.org||'Autre',frais:numFr(v.frais),d:v.d||'',st:RBS.some(r=>r[0]===v.st)?v.st:'prep',dd:v.dd||'',dv:v.dv||'',dp:v.dp||'',amt:numFr(v.amt),ref:s(v.ref),miss:s(v.miss),note:s(v.note)});
+ if(it.st==='dep'&&!it.dd)it.dd=today();if(it.st==='val'&&!it.dv)it.dv=today();if(it.st==='paye'&&!it.dp)it.dp=today();
+ const amt=it.st==='paye'?+it.amt||0:0,ex=it.tx&&get(it.tx);
+ if(amt>0){if(!ex){const ac=defAcct(),a=typeof ac==='string'?ac:(ac&&ac.id)||'',acO=get(a);const tx={id:nid(),k:'tx',type:'inc',t:'Remboursement '+it.org+' · '+(it.t||''),pay:it.org,amt,cur:(acO&&acO.cur)||'MAD',rate:'',d:it.dp,st:'paye',acct:a||'',cid:'',note:'Santé'};put(tx);it.tx=tx.id}else put(Object.assign(clone(ex),{amt,d:it.dp}))}
+ else if(ex){del(it.tx);it.tx=''}}
+function vFrais(){const y=S.fy||today().slice(0,4),cs=healthCosts(y),rbs=L('remb'),td=today();
+ const tot=cs.reduce((s,c)=>s+c.amt,0),rbY=rbs.filter(r=>cs.some(c=>c.id===r.src||c.id===r.id)),paid=rbY.filter(r=>r.st==='paye').reduce((s,r)=>s+(+r.amt||0),0),wait=rbY.filter(r=>['prep','dep','val'].includes(r.st)).reduce((s,r)=>s+(+r.frais||0),0);
+ const ys=[...new Set([td.slice(0,4),...L('visit').concat(L('dact'),L('lab'),L('exam'),L('remb')).map(x=>(x.d||'').slice(0,4)).filter(Boolean)])].sort().reverse();
+ let h=`<div class="chips fy">${ys.map(x=>`<button class="chip${x===y?' on':''}" data-a="fy" data-id="${x}">${x}</button>`).join('')}</div>
+ <div class="kpis"><div class="kpi"><span>Dépenses santé ${y}</span><b>${mk(tot)}</b></div><div class="kpi"><span>Remboursé</span><b class="tl">${mk(paid)}</b></div><div class="kpi"><span>En attente (frais)</span><b>${mk(wait)}</b></div><div class="kpi"><span>Reste à charge</span><b>${mk(tot-paid)}</b><small class="mu" style="display:block;font-size:11.5px">${wait?'avant remboursements en attente':''}</small></div></div>`;
+ const open=rbs.filter(r=>['prep','dep','val'].includes(r.st)).sort((a,b)=>RBS.findIndex(x=>x[0]===a.st)-RBS.findIndex(x=>x[0]===b.st)||(a.d||'').localeCompare(b.d||''));
+ h+=`<div class="gh"><h3>Dossiers en cours</h3><button class="tl" data-a="rbNew" data-id="" style="min-height:40px;font-weight:600">+ Dossier</button></div>`+card(open.map(r=>{const i=RBS.findIndex(x=>x[0]===r.st),nx=RBS[i+1],age=r.dd?Math.round((pd(td)-pd(r.dd))/864e5):null;return row({a:'edit',id:r.id,title:esc(r.t||'Dossier'),meta:esc([r.org,money(+r.frais||0),RBS[i][1]+(r.st==='dep'&&age!=null?' depuis '+age+' j':''),r.miss?'manque : '+r.miss:''].filter(Boolean).join(' · ')),act:nx?`<button class="btn sm ghost" data-a="rbStep" data-id="${r.id}|${nx[0]}">${nx[0]==='paye'?'Remboursé…':nx[1]}</button>`:''})}),'Aucun dossier en cours.');
+ h+=`<div class="gh"><h3>Frais de santé ${y}</h3></div>`+card(cs.map(c=>{const r=c.self?get(c.id):rbOf(c.id);return row({a:'edit',id:c.id,title:esc(c.t),meta:esc(dlg(c.d)+(r?' · '+RBS.find(x=>x[0]===r.st)[1]+(r.st==='paye'&&r.amt?' '+money(+r.amt):''):'')),act:`<small class="mu">${esc(money(c.amt))}</small>${r?'':`<button class="btn sm ghost" data-a="rbNew" data-id="${c.id}">Suivre</button>`}`})}),'Aucun frais de santé cette année. Les coûts saisis sur les visites, soins dentaires, analyses et examens apparaissent ici.');
+ return h+`<p class="hint">Reste à charge = frais de l’année moins les remboursements reçus. « Remboursé » crée un revenu dans Finances sur ton compte par défaut.</p>`}
+/* ===== à faire ===== */
+function vTodo(){const td=today(),lim=addD(td,30),out=[];
+ L('vac').filter(v=>v.next&&v.next<=lim&&!L('vac').some(w=>w.t===v.t&&w.d>v.d)).forEach(v=>out.push([v.next<td?'red':'yel','Rappel '+v.t+' · '+FS.format(pd(v.next)),'edit',v.id]));
+ const ct=dentCtrl();if(ct.late)out.push(['yel',ct.last?'Contrôle dentaire à prévoir (dernier : '+dlg(ct.last)+')':'Aucun contrôle dentaire noté','stab','dent']);
+ const pl=L('dact').filter(a=>a.st==='prevu');if(pl.length)out.push([pl.some(a=>+a.pri===1)?'red':'mu',pl.length+' soin'+(pl.length>1?'s':'')+' dentaire'+(pl.length>1?'s':'')+' prévu'+(pl.length>1?'s':''),'stab','dent']);
+ const an=L('task').filter(t=>t.visit&&!t.done&&/^Analyse/.test(t.t||''));if(an.length)out.push(['mu',an.length+' analyse'+(an.length>1?'s':'')+' à faire','stab','suivi']);
+ const rp=L('remb').filter(r=>r.st==='prep');if(rp.length)out.push(['yel',rp.length+' dossier'+(rp.length>1?'s':'')+' de remboursement à déposer','stab','frais']);
+ return out.length?`<div class="card todo">${out.map(([c,t,a,id])=>`<button class="tdo" data-a="${a}" data-id="${id}"><i class="${c}">●</i>${esc(t)}</button>`).join('')}</div>`:''}
+function vCarnet(){return vTodo()+vFiche()+vTimeline()+vLabs()+vVacs()+vExams()}
+
+function vSante(){if(S.sp&&SP[S.sp])return vSanteP(S.sp);const t=S.stab||'suivi';return`<div class="seg stabs">${[['suivi','Suivi'],['carnet','Carnet'],['dent','Dentaire'],['frais','Frais']].map(([k,l])=>`<button class="${t===k?'on':''}" data-a="stab" data-id="${k}">${l}</button>`).join('')}</div>`+(({suivi:vSuivi,carnet:vCarnet,dent:vDent,frais:vFrais})[t]||vSuivi)()}
+function vSuivi(){if(S.sp&&SP[S.sp])return vSanteP(S.sp);const td=today(),doses=medDoses(td),meds=L('med').filter(md=>!md.arch).sort(byT),syms=L('sym').sort((a,b)=>(!!b.ongoing-!!a.ongoing)||symEnd(b).localeCompare(symEnd(a))||(b.d+(b.tm||'')).localeCompare(a.d+(a.tm||''))).slice(0,8);
  return`<div class="sacts">${[['tension','+ Tension'],['poids','+ Poids'],['gly','+ Glycémie']].map(([p,l])=>`<button class="btn sm" data-a="mesAdd" data-id="${p}">${l}</button>`).join('')}<button class="btn sm ghost" data-a="newk" data-id="sym">+ Symptôme</button><button class="btn sm ghost" data-a="newk" data-id="visit">+ Visite</button></div>
  <div class="sgrid">${['tension','pouls','poids','gly'].map(sCard).join('')}</div>
  ${vHealthAuto()}
@@ -1675,7 +1863,8 @@ const curF=(n,v)=>sel(n,'Devise',v||'MAD',CURS.map(c=>[c,c]));
 const dl=(id,a)=>`<datalist id="${id}">${a.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`;
 function descendants(id){const out=new Set([id]);let added=true;while(added){added=false;for(const t of L('task'))if(t.par&&out.has(t.par)&&!out.has(t.id)){out.add(t.id);added=true}}return out}
 function formFor(it){switch(it.k){
- case'visit':return fVisit(it);
+ case'visit':return fVisit(it)+phBlock();
+ case'hprof':return fProf(it);case'lab':return fLab(it);case'vac':return fVac(it);case'exam':return fExam(it);case'dact':return fDact(it);case'remb':return fRemb(it);
  case'doc':return fDoc(it);
  case'mes':return fMes(it);
  case'med':return fMed(it);
@@ -1729,7 +1918,9 @@ function openEdit(k,id,pre){const it=id?clone(get(id)):Object.assign({k,id:nid()
  if(it.k==='sym'){const sp=f.querySelector('select[name=span]'),se=f.querySelector('[data-symend]');if(sp&&se)sp.addEventListener('change',()=>{se.hidden=sp.value!=='end';f.querySelector('[name=d]').previousElementSibling.textContent=sp.value==='one'?'Date':'Depuis le'})}
  if(it.k==='sym')f.querySelectorAll('[name=int]').forEach(r=>r.onchange=()=>f.querySelectorAll('.sintseg label').forEach(x=>x.classList.toggle('on',x.querySelector('input').checked)));
  if(it.k==='log'){f.querySelectorAll('[name=nat]').forEach(r=>r.onchange=()=>{const ref=f.querySelector('[name=nat]:checked').value==='ref';f.querySelectorAll('.seg label').forEach(x=>x.classList.toggle('on',x.querySelector('input').checked));f.querySelectorAll('.ffait').forEach(x=>x.hidden=ref);$('#nath').textContent=ref?'Pensées, ressenti : reste dans le Journal, n’apparaît pas dans l’historique des dossiers.':'Événement, appel, démarche : apparaît aussi dans l’historique du dossier lié.'})}
- if(it.k==='log'||it.k==='note'){const drawPh=()=>{const b=$('#phs');if(b)b.innerHTML=(it.photos||[]).map((p,i)=>`<span class="ph"><img src="${blob(p)}" alt=""><button type="button" data-ph="${i}" aria-label="Retirer la photo">×</button></span>`).join('')+(S.upl?'<span class="hint">Envoi de la photo…</span>':'')};drawPh();
+ if(it.k==='dact'){const ds=f.querySelector('select[name=doc]'),nd=f.querySelector('.dnewdoc');if(ds&&nd){const tg=()=>{nd.hidden=ds.value!=='__new'};ds.addEventListener('change',tg);tg()}}
+ if(it.k==='lab'){f.addEventListener('change',e=>{const p=e.target.closest('input[name=lp_p]');if(!p)return;const r=p.closest('.lrow'),d=LABP.find(x=>x[0]===p.value);if(d&&r){const q=n=>r.querySelector('[name='+n+']');if(!q('lp_u').value)q('lp_u').value=d[1];if(!q('lp_lo').value&&d[2]!=='')q('lp_lo').value=fmtN(d[2]);if(!q('lp_hi').value&&d[3]!=='')q('lp_hi').value=fmtN(d[3])}})}
+ if(['log','note','visit','lab','vac','exam','dact'].includes(it.k)){const drawPh=()=>{const b=$('#phs');if(b)b.innerHTML=(it.photos||[]).map((p,i)=>`<span class="ph"><img src="${blob(p)}" alt=""><button type="button" data-ph="${i}" aria-label="Retirer la photo">×</button></span>`).join('')+(S.upl?'<span class="hint">Envoi de la photo…</span>':'')};drawPh();
   f.addEventListener('click',e=>{const x=e.target.closest('[data-ph]');if(x){it.photos.splice(+x.dataset.ph,1);drawPh();return}const im=e.target.closest('.ph img');if(im){const v=document.createElement('div');v.className='phv';v.setAttribute('role','dialog');v.setAttribute('aria-label','Photo');v.innerHTML=`<img src="${im.src}" alt=""><button type="button" aria-label="Fermer">×</button>`;const k=ev=>{if(ev.key==='Escape'){ev.stopPropagation();shut()}},shut=()=>{v.remove();document.removeEventListener('keydown',k,true)};v.onclick=shut;document.addEventListener('keydown',k,true);document.body.appendChild(v);v.querySelector('button').focus()}});
   const A0=window.claude&&window.claude.use?window.claude.use('assets'):Promise.resolve(null);A0.then(A=>{if(!A&&$('#phl')){$('#phl').outerHTML='<span class="hint">Photos disponibles quand l’app est ouverte depuis ton compte Claude.</span>'}});
   $('#phin').onchange=async ev=>{const A=await A0;if(!A)return;const files=[...ev.target.files];ev.target.value='';for(const file of files){S.upl=true;drawPh();try{const r=await A.upload(await shrink(file));(it.photos=it.photos||[]).push(r.id)}catch(x){toast('Envoi de la photo impossible')}}S.upl=false;drawPh()}}
@@ -1747,7 +1938,11 @@ const keepA=(o,n,date)=>{if(!o||!n||o.u!==n.u||!o.a||!date)return n;const d=+dat
 function saveForm(it,v,edit,fd){let rec=v.ru?{u:v.ru,n:Math.max(1,parseInt(v.rn)||1)}:null;rec=keepA(it.rec,rec,{task:v.d,ech:v.next,rtx:v.next}[it.k]);const recR=it.k==='dos'?keepA(it.ren&&it.ren.u?{u:it.ren.u,a:it.ren.a}:null,rec,v.rnext):null;const s=x=>(x||'').trim();
  switch(it.k){
  case'mes':case'med':case'sym':if(saveSante(it,v,fd)===false)return false;break;
- case'visit':if(saveVisit(it,v,fd)===false)return false;break;
+ case'visit':if(saveVisit(it,v,fd)===false)return false;it.photos=it.photos||[];break;
+ case'hprof':saveProf(it,v);break;case'lab':saveLab(it,v,fd);break;
+ case'vac':Object.assign(it,{t:String(v.t||'').trim(),d:v.d,next:v.next||'',lot:String(v.lot||'').trim(),lieu:String(v.lieu||'').trim(),note:String(v.note||'').trim(),photos:it.photos||[]});break;
+ case'exam':Object.assign(it,{ty:v.ty||'Autre examen',d:v.d,end:v.end&&v.end>v.d?v.end:'',t:String(v.t||'').trim(),lieu:String(v.lieu||'').trim(),doc:v.doc||'',res:String(v.res||'').trim(),cost:numFr(v.cost),photos:it.photos||[]});linkExp(it,it.ty+(it.t?' · '+it.t:''),it.lieu||((get(it.doc)||{}).t)||'');break;
+ case'dact':if(saveDact(it,v)===false)return false;break;case'remb':saveRemb(it,v);break;
  case'doc':if(saveDoc(it,v)===false)return false;break;
  case'task':if(edit&&!it.done&&(it.d||'')!==(v.d||'')&&it.d)(it.hist=it.hist||[]).push({from:it.d,to:v.d||null,at:Date.now()});
   Object.assign(it,{t:s(v.t),d:v.d||'',tm:v.tm||'',dur:+v.dur||'',dos:v.dos||'',par:v.par||'',pr:+v.pr||2,rec:rec,note:v.note||''});
@@ -1782,7 +1977,7 @@ function saveForm(it,v,edit,fd){let rec=v.ru?{u:v.ru,n:Math.max(1,parseInt(v.rn)
  case'rtx':{const ac=v.acct||'';if(v.type==='tr'&&(!ac||!v.acct2||ac===v.acct2)){toast('Choisis deux comptes différents');return false}Object.assign(it,{type:v.type,t:s(v.t),amt:+v.amt||0,next:v.next,acct:ac,acct2:v.type==='tr'?v.acct2:'',cid:v.type==='tr'?'':v.cid||'',rec:rec||{u:'m',n:1},end:v.end||'',mode:v.mode,paused:!!v.paused,dos:v.dos||''});put(it);processRec();if(!edit)toast('Opération récurrente enregistrée');return}
  case'dos':if(v.kind==='veh'&&!s(v.cat))v.cat='Véhicule';it.proj=v.kind==='proj'?{...(it.proj||{}),start:v.pj_s||'',replan:!!v.pj_rp,wd:+v.pj_wd===6?6:5,hol:String(v.pj_hol||'').split(/[\s,;]+/).map(x=>{let m=x.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);if(m)return m[1]+'-'+pad(+m[2])+'-'+pad(+m[3]);m=x.match(/^(\d{1,2})[\/.](\d{1,2})[\/.](\d{4})$/);return m?m[3]+'-'+pad(+m[2])+'-'+pad(+m[1]):''}).filter(Boolean).sort()}:null;Object.assign(it,{veh:v.kind==='veh'?{model:s(v.vmodel),plate:s(v.vplate),fuel:v.vfuel,tank:+v.vtank||'',km0:+v.vkm0||'',d0:v.vd0||'',price:+v.vprice||'',buy:v.vbuy||'',kmBuy:v.vkmbuy===''||v.vkmbuy==null?'':+v.vkmbuy,value:v.vvalue===''||v.vvalue==null?'':+v.vvalue}:null,goal:v.goal||'',t:s(v.t),cat:s(v.cat),st:v.st,desc:v.desc||'',dl:v.dl||'',budget:+v.budget||'',ren:v.rnext||+v.ramt?{next:v.rnext||'',amt:+v.ramt||0,cur:v.rcur,inc:!!v.rinc,u:rec?rec.u:'',n:rec?rec.n:1,a:recR&&recR.a?recR.a:undefined,rem:v.rrem===''?15:+v.rrem,rate:v.rcur==='MAD'?'':(+v.rrate||''),cid:v.rcid||'',acct:v.racct||''}:null});
   if(it.st==='clos'&&!it.closedAt)it.closedAt=Date.now();break}
- put(it);if(it.k==='tx'&&it.v)vResetFromEnt(it);if(!edit)toast(it.k==='log'?(nat(it)==='ref'?'Réflexion enregistrée':'Fait enregistré'):K[it.k]+' enregistré'+(['task','note','tx','cat','habit','ech','mes','visit'].includes(it.k)?'e':''))}
+ put(it);if(it.k==='tx'&&it.v)vResetFromEnt(it);if(!edit)toast(it.k==='log'?(nat(it)==='ref'?'Réflexion enregistrée':'Fait enregistré'):K[it.k]+' enregistré'+(['task','note','tx','cat','habit','ech','mes','visit','hprof','lab'].includes(it.k)?'e':''))}
 
 /* ---------- actions ---------- */
 function toggle(id){const t=clone(get(id));if(!t)return;
@@ -2026,6 +2221,21 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  case'plDepDel':{const r=b.closest('.pdep');if(r)r.remove();break}
  case'sref':{const[p,k]=id.split('|'),c=clone(get('cfg_sante')||{id:'cfg_sante',k:'cfg'});c.ref={...(c.ref||{}),[p]:k};put(c);break}
  case'sHeight':{const c0=get('cfg_sante')||{};modal(`<h2>Taille</h2><form id="shf" class="form">${inp('h','Taille (cm)',c0.h||'','text','inputmode="numeric" placeholder="175"')}<div class="fa"><span class="sp"></span><button type="button" class="btn ghost" data-a="close">Annuler</button><button class="btn">Enregistrer</button></div></form>`);const f=$('#shf');f.onsubmit=e=>{e.preventDefault();const h=parseFloat(String(f.h.value).replace(',','.'));if(!(h>=80&&h<=250)){toast('Taille entre 80 et 250 cm');return}const c=clone(get('cfg_sante')||{id:'cfg_sante',k:'cfg'});c.h=h;put(c);close()};break}
+ case'stab':S.stab=id;S.tooth=null;render(true);window.scrollTo(0,0);break;
+ case'hEdit':openEdit('hprof',get('hprof')?'hprof':null,{id:'hprof'});break;
+ case'hIce':printHtml('Fiche d’urgence',iceHtml(false));break;
+ case'hFull':printHtml('Carnet de santé',iceHtml(true));break;
+ case'tlf':S.tlf=id;S.tln=40;render(true);break;
+ case'tlMore':S.tln=(S.tln||40)+40;render(true);break;
+ case'labAdd':{const w=document.getElementById('lrows');if(w)w.insertAdjacentHTML('beforeend',labRow());break}
+ case'labP':S.labp=id||null;render(true);break;
+ case'tooth':{const n=+id;S.tooth=S.tooth===n?null:n;render(true);if(S.tooth)setTimeout(()=>{const e=document.getElementById('dtooth');if(e)e.scrollIntoView({behavior:'smooth',block:'nearest'})},60);break}
+ case'tSet':{const[n,st]=id.split('|'),c=clone(get('dstate')||{id:'dstate',k:'dstate',t:{}});c.t={...(c.t||{}),[n]:{st,d:today()+'~'+Date.now()}};put(c);break}
+ case'dNew':{const[st,n]=id.split('|');openEdit('dact',null,{st,teeth:n?[+n]:[],act:st==='prevu'?'obt':'obt',d:st==='fait'?today():''});break}
+ case'dDone':{const a=clone(get(id));if(!a)break;a.st='fait';if(!a.d||a.d>today())a.d=today();openEdit('dact',null,a);break}
+ case'fy':S.fy=id;render(true);break;
+ case'rbNew':{const src=id&&get(id);if(src){const c=healthCosts((src.d||today()).slice(0,4)).find(x=>x.id===id);openEdit('remb',null,{src:id,t:c?c.t:(K[src.k]||''),frais:c?c.amt:+src.cost||'',d:src.d,st:'prep'})}else openEdit('remb',null,{st:'prep',d:today()});break}
+ case'rbStep':{const[rid,st]=id.split('|'),r=clone(get(rid));if(!r)break;if(st==='paye'){r.st='paye';openEdit('remb',null,r);break}const v0={...r,st};saveRemb(r,v0);put(r);toast(RBS.find(x=>x[0]===st)[1]);break}
  case'symStop':{const x=clone(get(id));if(!x)break;x.ongoing=false;x.end=today()>x.d?today():'';put(x);toast('Symptôme terminé aujourd’hui');break}
  case'hcnSync':{const c=get('cfg_hc');if(c&&c.optin){hcnSync(true);break}confirmBox('Importer tes données Health Connect ? Pas, fréquence cardiaque, sommeil, SpO₂, séances et poids seront résumés par jour et enregistrés dans ta base privée (Supabase), synchronisée avec tes appareils. Tu pourras retirer l’autorisation dans Health Connect.','Autoriser',()=>{close();put({...(c||{id:'cfg_hc',k:'cfg'}),optin:today()});setTimeout(()=>hcnSync(true),300)},false);break}
  case'sdrill':S.sdrill=id;S.scat=null;render(true);break;
