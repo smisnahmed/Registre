@@ -83,6 +83,7 @@ button{cursor:pointer;background:none;border:0;padding:0}
 .dcard{padding:10px 8px}.dsvg{width:100%;max-width:520px;display:block;margin:0 auto}.tooth{cursor:pointer}.tsh{stroke:var(--ink);stroke-opacity:.35;stroke-width:1.2}.tooth.sel .tsh{stroke:var(--ink);stroke-opacity:1;stroke-width:2.4}.tnum{font-size:9.5px;fill:var(--mu)}.tooth.sel .tnum{fill:var(--ink);font-weight:700}.tmid{stroke:var(--ln);stroke-dasharray:3 3}.tlab{font-size:9px;fill:var(--mu)}
 .dleg2{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;margin-top:8px;justify-content:center}.dleg2 span{display:flex;align-items:center;gap:5px}.dleg2 i{width:11px;height:11px;border-radius:3px;display:inline-block}
 .todo{padding:4px 0;margin-bottom:10px}.tdo{display:flex;gap:10px;align-items:center;width:100%;text-align:left;padding:10px 14px;border:0;background:none;color:var(--ink);border-bottom:1px solid var(--ln);font-size:14px}.tdo:last-child{border-bottom:0}.tdo i{font-style:normal;font-size:11px}.tdo i.red{color:var(--re)}.tdo i.yel{color:var(--ye)}.tdo i.mu{color:var(--mu)}
+.vlock{padding:22px 18px;text-align:center;display:flex;flex-direction:column;gap:12px;align-items:stretch}.vlock h3{margin:0}.vlock .hint{margin:0}.vlic{color:var(--tl)}.vlock .vf{display:flex;gap:8px;flex-direction:row!important;margin:0!important;padding:0!important}.vf input{flex:1;min-width:0}.vrec{font:600 20px/1.4 ui-monospace,Menlo,monospace;letter-spacing:1px;text-align:center;padding:14px;border:1px dashed var(--ln);border-radius:12px;user-select:all;word-break:break-all}
 </style>
 </head>
 <body>
@@ -483,14 +484,104 @@ const L=k=>{const r=[];for(const i of S.items.values())if(i.k===k)r.push(i);retu
 const get=id=>S.items.get(id);
 const dn=id=>{const d=get(id);return d?d.t:''};
 const LKEY='registre.v1';
-function saveLocal(){try{localStorage.setItem(LKEY,JSON.stringify([...S.items.values()]))}catch(e){toast('Stockage plein sur cet appareil : la dernière modification n’a pas pu être enregistrée. Exporte une sauvegarde et libère de la place.')}}
+function saveLocal(){try{localStorage.setItem(LKEY,JSON.stringify(vaultItems()))}catch(e){toast('Stockage plein sur cet appareil : la dernière modification n’a pas pu être enregistrée. Exporte une sauvegarde et libère de la place.')}}
 function readLocal(){try{return JSON.parse(localStorage.getItem(LKEY)||'[]')}catch(e){return[]}}
 function errMsg(e){const c=e&&e.code;if(c==='quota_exceeded')return'Espace de stockage plein : supprime ou exporte d’anciens éléments.';return'Enregistrement impossible pour l’instant'+(c?' ('+c+')':'')}
+/* ---------- Coffre Santé : verrou, chiffrement de bout en bout, discrétion ---------- */
+const HK=new Set(['mes','med','mlog','sym','visit','doc','hday','hprof','vac','lab','exam','dact','dstate','remb']);
+const isHealth=it=>!!it&&(HK.has(it.k)||it.id==='cfg_sante'||it.id==='cfg_hc');
+S.sealed=new Map();S.vcache=new Map();S.vpend=new Map();S.vkey=null;
+const vcfg=()=>S.items.get('cfg_vault')||S.vcfgSeen||null;
+const vaultOn=()=>{const c=vcfg();return!!(c&&c.on)};
+const hx=(t,p)=>vaultOn()?['Santé','']:[t,p||''];
+const b64=u=>{let s='';const a=new Uint8Array(u);for(let i=0;i<a.length;i+=8192)s+=String.fromCharCode.apply(null,a.subarray(i,i+8192));return btoa(s)};
+const ub64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const rnd=n=>crypto.getRandomValues(new Uint8Array(n));
+const TE=new TextEncoder(),TD=new TextDecoder();
+async function kdf(pass,salt,iter){const base=await crypto.subtle.importKey('raw',TE.encode(pass.normalize('NFKC')),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:iter,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function wrapRaw(raw,secret){const salt=rnd(16),iv=rnd(12),iter=310000,k=await kdf(secret,salt,iter);return{salt:b64(salt),iv:b64(iv),iter,ct:b64(await crypto.subtle.encrypt({name:'AES-GCM',iv},k,raw))}}
+async function unwrapRaw(w,secret){const k=await kdf(secret,ub64(w.salt),w.iter);return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(w.iv)},k,ub64(w.ct)))}
+const useKey=raw=>crypto.subtle.importKey('raw',raw,{name:'AES-GCM'},false,['encrypt','decrypt']);
+async function seal(it){const iv=rnd(12),ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},S.vkey,TE.encode(JSON.stringify(it)));return{id:it.id,k:'vx',iv:b64(iv),e:b64(ct),u:it.u||Date.now(),c:it.c||it.u||Date.now()}}
+async function unseal(d){const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(d.iv)},S.vkey,ub64(d.e));return JSON.parse(TD.decode(pt))}
+/* réception des données (instantané de synchro ou stockage local) */
+function ingestAll(arr){const m=new Map(),sealed=new Map(),pend=new Map();let cv=null;for(const i of arr)if(i&&i.id==='cfg_vault')cv=i;if(cv)S.vcfgSeen=cv;const on=!!(cv&&cv.on);const todo=[];
+ for(const i of arr){if(!i||!i.id)continue;if(i.k==='vx'){sealed.set(i.id,i);continue}if(on&&isHealth(i)){pend.set(i.id,i);continue}m.set(i.id,i)}
+ S.sealed=sealed;S.vpend=pend;
+ if(S.vkey){for(const[id,d]of sealed){const c=S.vcache.get(id);if(c&&c.iv===d.iv)m.set(id,c.it);else todo.push(d)}for(const[id,it]of pend){m.set(id,it)}}
+ S.items=m;
+ if(S.vkey){if(todo.length)openMany(todo);if(pend.size)setTimeout(()=>{for(const id of pend.keys())write(id)},50)}}
+async function openMany(ds){let n=0;for(const d of ds){try{const it=await unseal(d);S.vcache.set(d.id,{iv:d.iv,it});if(S.vkey)S.items.set(d.id,it);n++}catch(e){console.warn('coffre : élément illisible',d.id)}}if(n){S.rev++;render(true)}}
+function vaultItems(){const a=[...S.items.values()].filter(i=>!(vaultOn()&&isHealth(i)));for(const d of S.sealed.values())if(!S.items.has(d.id)||vaultOn())a.push(d);for(const p of S.vpend.values())if(!S.items.has(p.id))a.push(p);return a}
+/* déverrouillage */
+async function vaultUnlock(secret){const c=vcfg();if(!c)return false;let raw=null;for(const w of[c.wraps.pass,c.wraps.rec]){if(!w)continue;try{raw=await unwrapRaw(w,secret);break}catch(e){}}
+ if(!raw)return false;S.vkey=await useKey(raw);S.vraw=raw;await vaultOpenAll();return true}
+async function vaultOpenAll(){S.vcache.clear();const ds=[...S.sealed.values()];await openMany(ds);for(const[id,it]of S.vpend){S.items.set(id,it);write(id)}S.vlast=Date.now();S.rev++;render(true)}
+function vaultLock(){if(!vaultOn())return;for(const[id,it]of[...S.items])if(isHealth(it))S.items.delete(id);S.vkey=null;S.vraw=null;S.vcache.clear();S.tooth=null;S.rev++;render(true)}
+/* déverrouillage rapide sur cet appareil : clé non exportable en IndexedDB + code ou biométrie */
+const idb=()=>new Promise((res,rej)=>{const r=indexedDB.open('registre-vault',1);r.onupgradeneeded=()=>r.result.createObjectStore('k');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+async function idbSet(k,v){const db=await idb();return new Promise((res,rej)=>{const t=db.transaction('k','readwrite');v==null?t.objectStore('k').delete(k):t.objectStore('k').put(v,k);t.oncomplete=()=>res();t.onerror=()=>rej(t.error)})}
+async function idbGet(k){const db=await idb();return new Promise((res,rej)=>{const t=db.transaction('k','readonly'),r=t.objectStore('k').get(k);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+const lsj=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||'null');if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}};
+const quick=()=>lsj('registre.vquick')||null;
+async function quickSetup(pin,bio){if(!S.vraw)return false;const dk=await useKey(S.vraw);await idbSet('dek',dk);const q={};
+ if(pin){const salt=rnd(16),h=await crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:150000,hash:'SHA-256'},await crypto.subtle.importKey('raw',TE.encode(pin),'PBKDF2',false,['deriveBits']),256);q.pin={salt:b64(salt),h:b64(h)};q.fails=0}
+ if(bio){try{const cr=await navigator.credentials.create({publicKey:{challenge:rnd(32),rp:{name:'Registre'},user:{id:rnd(16),name:'registre',displayName:'Registre · coffre Santé'},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'discouraged'},timeout:60000}});q.bio=b64(cr.rawId)}catch(e){toast('Empreinte ou visage non enregistré : '+(e&&e.name==='NotAllowedError'?'annulé':'non disponible ici'));if(!pin){await idbSet('dek',null);return false}}}
+ lsj('registre.vquick',q);return true}
+async function quickForget(){lsj('registre.vquick',null);try{await idbSet('dek',null)}catch(e){}}
+async function quickUnlock(kind,pin){const q=quick();if(!q)return false;let ok=false;
+ if(kind==='pin'&&q.pin){const h=await crypto.subtle.deriveBits({name:'PBKDF2',salt:ub64(q.pin.salt),iterations:150000,hash:'SHA-256'},await crypto.subtle.importKey('raw',TE.encode(pin),'PBKDF2',false,['deriveBits']),256);ok=b64(h)===q.pin.h;
+  if(!ok){q.fails=(q.fails||0)+1;if(q.fails>=5){await quickForget();toast('5 codes faux : déverrouillage rapide désactivé, utilise ta phrase secrète');return false}lsj('registre.vquick',q);toast('Code incorrect ('+(5-q.fails)+' essai'+(5-q.fails>1?'s':'')+' restant'+(5-q.fails>1?'s':'')+')');return false}q.fails=0;lsj('registre.vquick',q)}
+ if(kind==='bio'&&q.bio){try{await navigator.credentials.get({publicKey:{challenge:rnd(32),allowCredentials:[{type:'public-key',id:ub64(q.bio)}],userVerification:'required',timeout:60000}});ok=true}catch(e){toast('Vérification annulée');return false}}
+ if(!ok)return false;const k=await idbGet('dek').catch(()=>null);if(!k){await quickForget();toast('Clé absente sur cet appareil : utilise ta phrase secrète');return false}S.vkey=k;S.vraw=null;await vaultOpenAll();return true}
+/* activation, changement, désactivation */
+const recCode=()=>{const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',r=rnd(20);return[...r].map(x=>A[x%A.length]).join('').match(/.{5}/g).join('-')};
+async function vaultEnable(pass){const raw=rnd(32),rc=recCode();const wraps={pass:await wrapRaw(raw,pass),rec:await wrapRaw(raw,rc.replace(/-/g,''))};
+ S.vkey=await useKey(raw);S.vraw=raw;const c={id:'cfg_vault',k:'cfg',on:true,v:1,wraps,at:today()};put(c);S.vcfgSeen=c;
+ const hs=[...S.items.values()].filter(isHealth);await bulk(hs.map(clone));await vaultDiscreet();return rc}
+async function vaultDiscreet(){const visits=L('visit'),list=[];
+ L('tx').filter(t=>(t.note==='Santé'||t.note==='Visite médicale')&&t.t!=='Santé'&&t.t!=='Remboursement santé').forEach(t=>list.push({...clone(t),t:t.type==='inc'?'Remboursement santé':'Santé',pay:''}));
+ visits.forEach(v=>{const e=v.nextEvt&&get(v.nextEvt);if(e&&e.t!=='Rendez-vous santé')list.push({...clone(e),t:'Rendez-vous santé'})});
+ L('task').filter(t=>t.visit&&/^Analyse : /.test(t.t||'')).forEach(t=>list.push({...clone(t),t:'Analyse à faire'}));
+ if(list.length)await bulk(list)}
+async function vaultChange(pass){if(!S.vraw){toast('Déverrouille avec ta phrase secrète (pas le code) pour la changer');return false}const c=clone(vcfg());c.wraps={...c.wraps,pass:await wrapRaw(S.vraw,pass)};put(c);return true}
+async function vaultNewRec(){if(!S.vraw)return null;const rc=recCode(),c=clone(vcfg());c.wraps={...c.wraps,rec:await wrapRaw(S.vraw,rc.replace(/-/g,''))};put(c);return rc}
+async function vaultDisable(){if(!S.vkey)return false;const hs=[...S.items.values()].filter(isHealth).map(clone);const c=clone(vcfg());c.on=false;delete c.wraps;put(c);S.vcfgSeen=c;S.sealed.clear();await bulk(hs);S.vkey=null;S.vraw=null;await quickForget();return true}
+/* verrouillage automatique */
+(function(){const bump=()=>{S.vlast=Date.now()};['pointerdown','keydown'].forEach(e=>document.addEventListener(e,bump,{passive:true}));let hid=0;
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=Date.now();else if(S.vkey&&hid&&Date.now()-hid>120000)vaultLock()});
+ setInterval(()=>{if(S.vkey&&vaultOn()&&Date.now()-(S.vlast||0)>300000)vaultLock()},20000)})();
+/* écrans */
+function vVaultLock(){const q=quick(),bioOk=q&&q.bio&&window.PublicKeyCredential;
+ return`<div class="card vlock"><div class="vlic"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div><h3>Coffre Santé verrouillé</h3><p class="hint">Tes données de santé sont chiffrées. Déverrouille avec ta phrase secrète ou ton code de secours ; le coffre se referme après 5 minutes sans activité.</p>
+ ${bioOk?`<button class="btn" data-a="vBio">Déverrouiller avec l’empreinte ou le visage</button>`:''}
+ ${q&&q.pin?`<form id="vpinf" class="form vf"><input name="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="Code de l’appareil" aria-label="Code de l’appareil"><button class="btn ${bioOk?'ghost':''}">Déverrouiller</button></form>`:''}
+ <form id="vpassf" class="form vf"><input name="pass" type="password" autocomplete="current-password" placeholder="${q?'ou phrase secrète':'Phrase secrète'}" aria-label="Phrase secrète"><button class="btn ${q?'ghost':''}">Ouvrir</button></form></div>`}
+function vaultSettings(){const on=vaultOn(),q=quick();
+ if(!on)return`<p class="hint" style="margin-top:0">Chiffre tes données de santé sur tes appareils avant l’envoi : la base en ligne ne garde que du texte illisible. Santé se verrouille (empreinte, visage ou code), et les dépenses, rendez-vous et analyses créés par Santé prennent des libellés discrets ailleurs dans l’app.</p><button class="btn sm" data-a="vOn">Activer le coffre Santé</button>`;
+ return`<p class="hint" style="margin-top:0">Coffre actif depuis le ${esc(FS.format(pd(vcfg().at||today())))} · ${S.vkey?'ouvert':'verrouillé'}${q?' · déverrouillage rapide sur cet appareil ('+[q.pin?'code':'',q.bio?'biométrie':''].filter(Boolean).join(' + ')+')':''}</p>
+ <div class="acts">${S.vkey?`<button class="btn sm ghost" data-a="vLockNow">Verrouiller maintenant</button><button class="btn sm ghost" data-a="vQuick">${q?'Modifier':'Activer'} le déverrouillage rapide</button><button class="btn sm ghost" data-a="vPass">Changer la phrase secrète</button><button class="btn sm ghost" data-a="vRec">Nouveau code de secours</button><button class="btn sm ghost danger" data-a="vOff">Désactiver le coffre</button>`:`<button class="btn sm" data-a="stabGo">Ouvrir Santé pour déverrouiller</button>`}</div>`}
+function vaultModal(kind){
+ if(kind==='on')modal(`<h2>Activer le coffre Santé</h2><form id="vonf" class="form"><p class="hint" style="margin-top:0">Choisis une phrase secrète d’au moins 10 caractères, par exemple quatre mots. Elle chiffre tes données de santé ; sans elle ni le code de secours, elles seraient perdues. Personne, pas même le serveur, ne peut la retrouver.</p>${inp('p1','Phrase secrète','','password','autocomplete="new-password" required minlength="10"')}${inp('p2','Confirme la phrase secrète','','password','autocomplete="new-password" required')}<div class="fa"><span class="sp"></span><button type="button" class="btn ghost" data-a="close">Annuler</button><button class="btn">Activer</button></div></form>`);
+ if(kind==='pass')modal(`<h2>Changer la phrase secrète</h2><form id="vpf" class="form">${inp('p1','Nouvelle phrase secrète','','password','autocomplete="new-password" required minlength="10"')}${inp('p2','Confirme','','password','autocomplete="new-password" required')}<div class="fa"><span class="sp"></span><button type="button" class="btn ghost" data-a="close">Annuler</button><button class="btn">Changer</button></div></form>`);
+ if(kind==='quick')modal(`<h2>Déverrouillage rapide</h2><form id="vqf" class="form"><p class="hint" style="margin-top:0">Sur cet appareil seulement. La clé reste dans le navigateur, impossible à copier ; le code ou l’empreinte en autorise l’usage. Après 5 codes faux, la phrase secrète est exigée.</p>${inp('pin','Code de 4 à 8 chiffres','','password','inputmode="numeric" autocomplete="off" pattern="[0-9]{4,8}"')}${window.PublicKeyCredential?`<label class="pjrp"><input type="checkbox" name="bio" checked> Empreinte ou visage</label>`:''}<div class="fa">${quick()?'<button type="button" class="btn ghost danger" data-a="vQuickOff">Retirer</button>':''}<span class="sp"></span><button type="button" class="btn ghost" data-a="close">Annuler</button><button class="btn">Enregistrer</button></div></form>`)}
+function showRec(rc,first){modal(`<h2>Code de secours</h2><p class="hint" style="margin-top:0">${first?'Le coffre est actif. ':''}Note ce code et garde-le hors du téléphone (papier, gestionnaire de mots de passe). Il ouvre le coffre si tu oublies ta phrase secrète. Il ne sera plus affiché.</p><p class="vrec">${esc(rc)}</p><div class="fa"><span class="sp"></span><button class="btn" data-a="close">Je l’ai noté</button></div>`)}
+document.addEventListener('submit',e=>{const f=e.target;if(!f||!/^v(passf|pinf|onf|pf|qf)$/.test(f.id))return;e.preventDefault();e.stopPropagation();vaultSubmit(f)},true);
+async function vaultSubmit(f){const id=f.id;if(id==='vpassf'){const f1=f;const p=f1.pass.value;if(!p)return;f1.querySelector('button').disabled=true;const ok=await vaultUnlock(p.replace(/-/g,'').length===20&&/^[A-Z0-9-]+$/.test(p)?p.replace(/-/g,''):p);if(!ok){f1.querySelector('button').disabled=false;toast('Phrase secrète incorrecte')}else if(!quick())setTimeout(()=>confirmBox('Activer le déverrouillage rapide sur cet appareil (code ou empreinte) ?','Activer',()=>{close();setTimeout(()=>vaultModal('quick'),250)},false),400);return}
+ if(id==='vpinf'){const p=f.pin.value;f.pin.value='';if(p)await quickUnlock('pin',p);return}
+ if(id==='vonf'){const f3=f;if(f3.p1.value.length<10){toast('Au moins 10 caractères');return}if(f3.p1.value!==f3.p2.value){toast('Les deux saisies diffèrent');return}f3.querySelector('.btn:not(.ghost)').disabled=true;const rc=await vaultEnable(f3.p1.value);close();setTimeout(()=>showRec(rc,true),300);return}
+ if(id==='vpf'){const f4=f;if(f4.p1.value.length<10){toast('Au moins 10 caractères');return}if(f4.p1.value!==f4.p2.value){toast('Les deux saisies diffèrent');return}if(await vaultChange(f4.p1.value)){close();toast('Phrase secrète changée')}return}
+ if(id==='vqf'){const f5=f;const pin=f5.pin.value,bio=f5.bio&&f5.bio.checked;if(pin&&!/^\d{4,8}$/.test(pin)){toast('Code de 4 à 8 chiffres');return}if(!pin&&!bio){toast('Choisis un code ou l’empreinte');return}if(!S.vraw){toast('Déverrouille avec ta phrase secrète pour configurer cet appareil');return}if(await quickSetup(pin,bio)){close();toast('Déverrouillage rapide activé');render(true)}}}
+
 function write(id){
- if(!S.col){saveLocal();return Promise.resolve()}
- return S.q[id]=(S.q[id]||Promise.resolve()).then(()=>{const it=S.items.get(id);return it?S.col.doc(id).set(clone(it)):S.col.doc(id).delete()})
-  .catch(e=>{if(e&&e.code==='unavailable')return new Promise(r=>setTimeout(r,800+Math.random()*800)).then(()=>{const it=S.items.get(id);return it?S.col.doc(id).set(clone(it)):S.col.doc(id).delete()}).catch(x=>toast(errMsg(x)));toast(errMsg(e))})}
-function put(it){S.rev++;it.u=Date.now();it.c=it.c||it.u;S.items.set(it.id,it);render(true);write(it.id);return it}
+ const doc=async()=>{const it=S.items.get(id);
+  if(it&&vaultOn()&&isHealth(it)){if(!S.vkey)return null;const sd=await seal(it);S.sealed.set(id,sd);S.vcache.set(id,{iv:sd.iv,it});S.vpend.delete(id);return sd}
+  if(!it){S.sealed.delete(id);S.vcache.delete(id);S.vpend.delete(id)}return it?clone(it):undefined};
+ if(!S.col)return doc().then(()=>saveLocal());
+ const go=()=>doc().then(d=>d===null?null:d?S.col.doc(id).set(d):S.col.doc(id).delete());
+ return S.q[id]=(S.q[id]||Promise.resolve()).then(go)
+  .catch(e=>{if(e&&e.code==='unavailable')return new Promise(r=>setTimeout(r,800+Math.random()*800)).then(go).catch(x=>toast(errMsg(x)));toast(errMsg(e))})}
+function put(it){if(typeof vaultOn==='function'&&vaultOn()&&!S.vkey&&isHealth(it)){toast('Coffre Santé verrouillé');return it}S.rev++;it.u=Date.now();it.c=it.c||it.u;S.items.set(it.id,it);render(true);write(it.id);return it}
 function del(id){S.rev++;S.items.delete(id);render(true);write(id)}
 const linked=id=>[...S.items.values()].filter(i=>i.dos===id);
 
@@ -981,7 +1072,7 @@ const DEFCATS={exp:{'Logement':['Loyer / crédit','Syndic','Électricité & eau'
  inc:{'Salaire':[],'Primes':[],'Remboursements':['Frais médicaux','Déplacements'],'Revenus annexes':[],'Autres revenus':[]}};
 async function seedCats(){const add=[];for(const type of['exp','inc'])for(const[p,kids]of Object.entries(DEFCATS[type])){const pid=nid();add.push({id:pid,k:'cat',t:p,type,par:''});kids.forEach(k=>add.push({id:nid(),k:'cat',t:k,type,par:pid}))}
  await bulk(add);toast(add.length+' catégories créées, modifiables à tout moment')}
-async function bulk(list,label){let n=0;for(let i=0;i<list.length;i+=20){const ch=list.slice(i,i+20);ch.forEach(it=>{it.u=Date.now();it.c=it.c||it.u;S.items.set(it.id,it)});S.rev++;await Promise.all(ch.map(it=>write(it.id)));n+=ch.length;if(label&&list.length>40)toast(label+' '+n+' / '+list.length);if(S.col)await new Promise(r=>setTimeout(r,120))}render(true)}
+async function bulk(list,label){if(vaultOn()&&!S.vkey)list=list.filter(it=>!isHealth(it));let n=0;for(let i=0;i<list.length;i+=20){const ch=list.slice(i,i+20);ch.forEach(it=>{it.u=Date.now();it.c=it.c||it.u;S.items.set(it.id,it)});S.rev++;await Promise.all(ch.map(it=>write(it.id)));n+=ch.length;if(label&&list.length>40)toast(label+' '+n+' / '+list.length);if(S.col)await new Promise(r=>setTimeout(r,120))}render(true)}
 
 /* ---------- finance rows ---------- */
 function rTx(x,o={}){const tr=x.type==='tr',s=tr?'':x.type==='inc'?'+':'−',a=get(x.acct),a2=get(x.acct2);
@@ -1404,7 +1495,7 @@ const phBlock=()=>`<div class="phs" id="phs"></div><label class="btn ghost sm" i
 function printHtml(title,body){const html=`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>${esc(title)}</title><style>body{font:13px/1.45 system-ui,sans-serif;color:#111;margin:14mm}h1{font-size:20px;margin:0 0 2px}h2{font-size:14px;margin:14px 0 6px;border-bottom:1px solid #bbb;padding-bottom:3px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:4px 6px;text-align:left;vertical-align:top}.al{color:#b00020;font-weight:700}.mu{color:#555}ul{margin:4px 0;padding-left:18px}</style></head><body>${body}</body></html>`;
  const fr=document.createElement('iframe');fr.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';document.body.appendChild(fr);fr.srcdoc=html;fr.onload=()=>{try{fr.contentWindow.focus();fr.contentWindow.print()}catch(e){toast('Impression indisponible ici')}setTimeout(()=>fr.remove(),60000)}}
 /* dépense liée (visite, soin dentaire, analyse, examen) */
-function linkExp(it,label,payee){const cost=numFr(it.cost);if(cost>0){const ex=it.tx&&get(it.tx);if(!ex){const ac=defAcct(),a=typeof ac==='string'?ac:(ac&&ac.id)||'',acO=get(a);const tx={id:nid(),k:'tx',type:'exp',t:label,pay:payee||'',amt:cost,cur:(acO&&acO.cur)||'MAD',rate:'',d:it.d,st:'paye',acct:a||'',cid:'',note:'Santé'};put(tx);it.tx=tx.id}else if(+ex.amt!==cost||ex.d!==it.d)put(Object.assign(clone(ex),{amt:cost,d:it.d}))}
+function linkExp(it,label,payee){const cost=numFr(it.cost);if(cost>0){const ex=it.tx&&get(it.tx);if(!ex){const ac=defAcct(),a=typeof ac==='string'?ac:(ac&&ac.id)||'',acO=get(a);const tx={id:nid(),k:'tx',type:'exp',t:hx(label)[0],pay:hx('',payee)[1],amt:cost,cur:(acO&&acO.cur)||'MAD',rate:'',d:it.d,st:'paye',acct:a||'',cid:'',note:'Santé'};put(tx);it.tx=tx.id}else if(+ex.amt!==cost||ex.d!==it.d)put(Object.assign(clone(ex),{amt:cost,d:it.d}))}
  else if(it.tx&&get(it.tx)){del(it.tx);it.tx=''}}
 /* ===== fiche médicale ===== */
 function fProf(it){const p=it,docs=L('doc').sort(byT),ice=p.ice||[];
@@ -1552,7 +1643,7 @@ function fRemb(it){const p=prof();if(!it.org)it.org=p.amo?'AMO '+p.amo:'AMO CNSS
 function saveRemb(it,v){const s=x=>String(x||'').trim();Object.assign(it,{t:it.src?it.t:s(v.t),org:v.org||'Autre',frais:numFr(v.frais),d:v.d||'',st:RBS.some(r=>r[0]===v.st)?v.st:'prep',dd:v.dd||'',dv:v.dv||'',dp:v.dp||'',amt:numFr(v.amt),ref:s(v.ref),miss:s(v.miss),note:s(v.note)});
  if(it.st==='dep'&&!it.dd)it.dd=today();if(it.st==='val'&&!it.dv)it.dv=today();if(it.st==='paye'&&!it.dp)it.dp=today();
  const amt=it.st==='paye'?+it.amt||0:0,ex=it.tx&&get(it.tx);
- if(amt>0){if(!ex){const ac=defAcct(),a=typeof ac==='string'?ac:(ac&&ac.id)||'',acO=get(a);const tx={id:nid(),k:'tx',type:'inc',t:'Remboursement '+it.org+' · '+(it.t||''),pay:it.org,amt,cur:(acO&&acO.cur)||'MAD',rate:'',d:it.dp,st:'paye',acct:a||'',cid:'',note:'Santé'};put(tx);it.tx=tx.id}else put(Object.assign(clone(ex),{amt,d:it.dp}))}
+ if(amt>0){if(!ex){const ac=defAcct(),a=typeof ac==='string'?ac:(ac&&ac.id)||'',acO=get(a);const tx={id:nid(),k:'tx',type:'inc',t:vaultOn()?'Remboursement santé':'Remboursement '+it.org+' · '+(it.t||''),pay:vaultOn()?'':it.org,amt,cur:(acO&&acO.cur)||'MAD',rate:'',d:it.dp,st:'paye',acct:a||'',cid:'',note:'Santé'};put(tx);it.tx=tx.id}else put(Object.assign(clone(ex),{amt,d:it.dp}))}
  else if(ex){del(it.tx);it.tx=''}}
 function vFrais(){const y=S.fy||today().slice(0,4),cs=healthCosts(y),rbs=L('remb'),td=today();
  const tot=cs.reduce((s,c)=>s+c.amt,0),rbY=rbs.filter(r=>cs.some(c=>c.id===r.src||c.id===r.id)),paid=rbY.filter(r=>r.st==='paye').reduce((s,r)=>s+(+r.amt||0),0),wait=rbY.filter(r=>['prep','dep','val'].includes(r.st)).reduce((s,r)=>s+(+r.frais||0),0);
@@ -1573,7 +1664,7 @@ function vTodo(){const td=today(),lim=addD(td,30),out=[];
  return out.length?`<div class="card todo">${out.map(([c,t,a,id])=>`<button class="tdo" data-a="${a}" data-id="${id}"><i class="${c}">●</i>${esc(t)}</button>`).join('')}</div>`:''}
 function vCarnet(){return vTodo()+vFiche()+vTimeline()+vLabs()+vVacs()+vExams()}
 
-function vSante(){if(S.sp&&SP[S.sp])return vSanteP(S.sp);const t=S.stab||'suivi';return`<div class="seg stabs">${[['suivi','Suivi'],['carnet','Carnet'],['dent','Dentaire'],['frais','Frais']].map(([k,l])=>`<button class="${t===k?'on':''}" data-a="stab" data-id="${k}">${l}</button>`).join('')}</div>`+(({suivi:vSuivi,carnet:vCarnet,dent:vDent,frais:vFrais})[t]||vSuivi)()}
+function vSante(){if(vaultOn()&&!S.vkey)return vVaultLock();if(S.sp&&SP[S.sp])return vSanteP(S.sp);const t=S.stab||'suivi';return`<div class="seg stabs">${[['suivi','Suivi'],['carnet','Carnet'],['dent','Dentaire'],['frais','Frais']].map(([k,l])=>`<button class="${t===k?'on':''}" data-a="stab" data-id="${k}">${l}</button>`).join('')}</div>`+(({suivi:vSuivi,carnet:vCarnet,dent:vDent,frais:vFrais})[t]||vSuivi)()}
 function vSuivi(){if(S.sp&&SP[S.sp])return vSanteP(S.sp);const td=today(),doses=medDoses(td),meds=L('med').filter(md=>!md.arch).sort(byT),syms=L('sym').sort((a,b)=>(!!b.ongoing-!!a.ongoing)||symEnd(b).localeCompare(symEnd(a))||(b.d+(b.tm||'')).localeCompare(a.d+(a.tm||''))).slice(0,8);
  return`<div class="sacts">${[['tension','+ Tension'],['poids','+ Poids'],['gly','+ Glycémie']].map(([p,l])=>`<button class="btn sm" data-a="mesAdd" data-id="${p}">${l}</button>`).join('')}<button class="btn sm ghost" data-a="newk" data-id="sym">+ Symptôme</button><button class="btn sm ghost" data-a="newk" data-id="visit">+ Visite</button></div>
  <div class="sgrid">${['tension','pouls','poids','gly'].map(sCard).join('')}</div>
@@ -1651,12 +1742,12 @@ function saveVisit(it,v,fd){const s=x=>(x||'').trim();let doc=v.doc;
  const dn=docName(doc);
  if(fd){const ts=fd.getAll('vm_t'),ds=fd.getAll('vm_dose'),ms=fd.getAll('vm_mom'),js=fd.getAll('vm_days');
   ts.forEach((t,i)=>{t=s(t);if(!t)return;const mom=(ms[i]||'matin').split(','),days=+js[i]||0;put({id:nid(),k:'med',t,dose:s(ds[i]),mom,tms:Object.fromEntries(mom.map(m=>[m,(MOM.find(x=>x[0]===m)||[])[2]])),start:it.d,end:days?addD(it.d,days-1):'',stock:'',per:1,note:'Ordonnance '+(get(doc)||{}).t,visit:it.id})});
-  const as=fd.getAll('va_t'),ad=fd.getAll('va_d');as.forEach((t,i)=>{t=s(t);if(!t)return;put({id:nid(),k:'task',t:'Analyse : '+t,d:ad[i]||'',done:false,pr:2,hist:[],note:'Prescrite par '+dn+' le '+FS.format(pd(it.d)),visit:it.id})})}
- if(it.cost&&!(it.tx&&get(it.tx))){const ac=defAcct(),a=typeof ac==='string'?ac:(ac&&ac.id)||'';const acO=get(a),tx={id:nid(),k:'tx',type:'exp',t:'Consultation '+((get(doc)||{}).t||''),pay:(get(doc)||{}).t||'',amt:+it.cost,cur:(acO&&acO.cur)||'MAD',rate:'',d:it.d,st:'paye',acct:a||'',cid:'',note:'Visite médicale'};put(tx);it.tx=tx.id}
+  const as=fd.getAll('va_t'),ad=fd.getAll('va_d');as.forEach((t,i)=>{t=s(t);if(!t)return;put({id:nid(),k:'task',t:vaultOn()?'Analyse à faire':'Analyse : '+t,d:ad[i]||'',done:false,pr:2,hist:[],note:'Prescrite par '+dn+' le '+FS.format(pd(it.d)),visit:it.id})})}
+ if(it.cost&&!(it.tx&&get(it.tx))){const ac=defAcct(),a=typeof ac==='string'?ac:(ac&&ac.id)||'';const acO=get(a),tx={id:nid(),k:'tx',type:'exp',t:hx('Consultation '+((get(doc)||{}).t||''))[0],pay:hx('',(get(doc)||{}).t||'')[1],amt:+it.cost,cur:(acO&&acO.cur)||'MAD',rate:'',d:it.d,st:'paye',acct:a||'',cid:'',note:'Visite médicale'};put(tx);it.tx=tx.id}
  else if(it.tx&&get(it.tx)&&+get(it.tx).amt!==+it.cost&&it.cost)put(Object.assign(clone(get(it.tx)),{amt:+it.cost}));
  if(!it.cost&&it.tx&&get(it.tx)){del(it.tx);it.tx=''}
  if(!v.next&&it.nextEvt&&get(it.nextEvt)){del(it.nextEvt);it.nextEvt=''}
- if(v.next){const e=it.nextEvt&&get(it.nextEvt);if(e){if(e.d!==v.next)put(Object.assign(clone(e),{d:v.next}))}else{const ev={id:nid(),k:'evt',t:'Visite '+(get(doc)||{}).t,d:v.next,tm:'',note:dn};put(ev);it.nextEvt=ev.id}}
+ if(v.next){const e=it.nextEvt&&get(it.nextEvt);if(e){if(e.d!==v.next)put(Object.assign(clone(e),{d:v.next}))}else{const ev={id:nid(),k:'evt',t:vaultOn()?'Rendez-vous santé':'Visite '+(get(doc)||{}).t,d:v.next,tm:'',note:dn};put(ev);it.nextEvt=ev.id}}
  return true}
 function fDoc(it){return inp('t','Nom',it.t,'text','required placeholder="Ex. Dr Alaoui"')+`<label><span>Spécialité</span><input name="spec" list="specdl" value="${esc(it.spec||'')}" autocomplete="off"></label><datalist id="specdl">${SPECS.map(x=>`<option value="${x}">`).join('')}</datalist>`+inp('tel','Téléphone',it.tel||'','tel')+inp('addr','Adresse ou cabinet',it.addr||'')+area('note','Notes',it.note||'',60)}
 function saveDoc(it,v){const s=x=>(x||'').trim();Object.assign(it,{t:s(v.t),spec:s(v.spec),tel:s(v.tel),addr:s(v.addr),note:s(v.note)});return true}
@@ -2082,12 +2173,12 @@ function settings(){const n=S.items.size,local=S.mode==='sync'?readLocal().filte
  <h3>Usage de l’app (4 dernières semaines)</h3>${usageHTML()}
  <h3>Rappels sur ton téléphone</h3><p class="hint">Exporte tes échéances, rendez-vous et tâches datées en fichier .ics, puis ouvre-le avec Google Agenda ou l’agenda de ton téléphone : il te notifiera, ${'avec le délai d’alerte choisi pour chaque dossier'}. Refais l’export après des changements importants.</p>
  <button class="btn" data-a="exIcs">Exporter l’agenda (.ics)</button>
- <h3>Apparence</h3><div class="seg" style="max-width:420px">${[['dark','Sombre'],['light','Clair'],['auto','Selon le téléphone']].map(([k,l])=>`<button class="${(S.theme||'light')===k?'on':''}" data-a="theme" data-id="${k}">${l}</button>`).join('')}</div><p class="hint">Réglage propre à cet appareil.</p><h3>Sauvegarde complète</h3><p class="hint">Un fichier JSON contient toutes tes données. Garde-en une copie chaque mois.</p>
+ <h3>Coffre Santé</h3>${vaultSettings()}<h3>Apparence</h3><div class="seg" style="max-width:420px">${[['dark','Sombre'],['light','Clair'],['auto','Selon le téléphone']].map(([k,l])=>`<button class="${(S.theme||'light')===k?'on':''}" data-a="theme" data-id="${k}">${l}</button>`).join('')}</div><p class="hint">Réglage propre à cet appareil.</p><h3>Sauvegarde complète</h3><p class="hint">Un fichier JSON contient toutes tes données. Garde-en une copie chaque mois.</p>
  <div class="acts"><button class="btn ghost" data-a="exJson">Exporter (.json)</button><label class="btn ghost" style="display:inline-flex;align-items:center">Importer un fichier<input type="file" id="imp" accept=".json,application/json" hidden></label></div>
  ${local.length?`<h3>Données de cet appareil</h3><p class="hint">${local.length} élément(s) créés hors connexion ne sont pas encore synchronisés.</p><button class="btn ghost" data-a="pushLocal">Les ajouter à mes données</button>`:''}
  <div class="fa"><span class="sp"></span><button class="btn ghost" data-a="close">Fermer</button></div>`);
  $('#imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const a=JSON.parse(await f.text());const arr=(Array.isArray(a)?a:a.items||[]).filter(i=>i&&typeof i.id==='string'&&typeof i.k==='string'&&/^[a-z]{2,12}$/.test(i.k)&&/^[\w.~:@+-]+$/.test(i.id));
-  confirmBox(`Importer ${arr.length} élément(s) ? Ceux qui existent déjà seront remplacés par la version du fichier.`,'Importer',async()=>{close();for(const i of arr){S.items.set(i.id,i);write(i.id)}S.rev++;render(true);toast(arr.length+' éléments importés')},false)}catch(x){toast('Fichier illisible')}}}
+  const blk=vaultOn()&&!S.vkey?arr.filter(isHealth).length:0;confirmBox(`Importer ${arr.length-blk} élément(s) ? Ceux qui existent déjà seront remplacés par la version du fichier.${blk?' '+blk+' élément(s) de santé ignorés : déverrouille d’abord le coffre Santé.':''}`,'Importer',async()=>{close();for(const i of arr){if(blk&&isHealth(i))continue;S.items.set(i.id,i);write(i.id)}S.rev++;render(true);toast(arr.length+' éléments importés')},false)}catch(x){toast('Fichier illisible')}}}
 
 /* ---------- events ---------- */
 {let sx=null,sy=0;document.addEventListener('touchstart',e=>{const c=e.target.closest('.cal');sx=c?e.touches[0].clientX:null;sy=c?e.touches[0].clientY:0},{passive:true});
@@ -2221,6 +2312,15 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  case'plDepDel':{const r=b.closest('.pdep');if(r)r.remove();break}
  case'sref':{const[p,k]=id.split('|'),c=clone(get('cfg_sante')||{id:'cfg_sante',k:'cfg'});c.ref={...(c.ref||{}),[p]:k};put(c);break}
  case'sHeight':{const c0=get('cfg_sante')||{};modal(`<h2>Taille</h2><form id="shf" class="form">${inp('h','Taille (cm)',c0.h||'','text','inputmode="numeric" placeholder="175"')}<div class="fa"><span class="sp"></span><button type="button" class="btn ghost" data-a="close">Annuler</button><button class="btn">Enregistrer</button></div></form>`);const f=$('#shf');f.onsubmit=e=>{e.preventDefault();const h=parseFloat(String(f.h.value).replace(',','.'));if(!(h>=80&&h<=250)){toast('Taille entre 80 et 250 cm');return}const c=clone(get('cfg_sante')||{id:'cfg_sante',k:'cfg'});c.h=h;put(c);close()};break}
+ case'vOn':vaultModal('on');break;
+ case'vPass':vaultModal('pass');break;
+ case'vQuick':vaultModal('quick');break;
+ case'vQuickOff':quickForget().then(()=>{close();toast('Déverrouillage rapide retiré');render(true)});break;
+ case'vRec':vaultNewRec().then(rc=>{if(rc)showRec(rc,false);else toast('Déverrouille avec ta phrase secrète pour créer un nouveau code')});break;
+ case'vLockNow':close();vaultLock();toast('Coffre Santé verrouillé');break;
+ case'vOff':confirmBox('Désactiver le coffre ? Tes données de santé seront de nouveau enregistrées en clair dans ta base.','Désactiver',()=>{close();vaultDisable().then(ok=>toast(ok?'Coffre désactivé':'Déverrouille d’abord le coffre'))},true);break;
+ case'vBio':quickUnlock('bio');break;
+ case'stabGo':close();location.hash='#cap-sante';break;
  case'stab':S.stab=id;S.tooth=null;render(true);window.scrollTo(0,0);break;
  case'hEdit':openEdit('hprof',get('hprof')?'hprof':null,{id:'hprof'});break;
  case'hIce':printHtml('Fiche d’urgence',iceHtml(false));break;
@@ -2251,7 +2351,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  case'search':openSearch();break;
  case'settings':settings();break;
  case'exIcs':saveFile('registre-agenda.ics',ics());break;
- case'exJson':saveFile('registre-sauvegarde-'+today()+'.json',JSON.stringify({app:'Registre',version:1,exported:new Date().toISOString(),items:[...S.items.values()]},null,1));break;
+ case'exJson':saveFile('registre-sauvegarde-'+today()+'.json',JSON.stringify({app:'Registre',version:1,exported:new Date().toISOString(),items:vaultItems()},null,1));break;
  case'pushLocal':{const loc=readLocal().filter(i=>!S.items.has(i.id));for(const i of loc){S.items.set(i.id,i);write(i.id)}S.rev++;close();render(true);toast(loc.length+' éléments ajoutés');break}
  }});
 
@@ -2262,7 +2362,7 @@ addEventListener('hashchange',()=>{const f=document.querySelector('.fab');if(f)f
  document.addEventListener('touchend',e=>{if(sx==null)return;const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;sx=null;if(Math.abs(dx)<50||Math.abs(dy)>Math.abs(dx))return;
   const n=dx<0?1:-1,d=addD(S.pday||today(),n),w0=S.wk||today();S.pday=d===today()?null:d;if(d<w0)S.wk=addD(w0,-7);else if(d>addD(w0,6))S.wk=addD(w0,7);render()},{passive:true})}
 try{S.dayFold=localStorage.getItem('registre.dayFold')==='1';S.dview=localStorage.getItem('registre.dview')||'dial';S.theme=localStorage.getItem('registre.theme')||'light';document.documentElement.dataset.theme=S.theme}catch(e){}
-readLocal().forEach(i=>{if(i&&i.id)S.items.set(i.id,i)});
+ingestAll(readLocal());
 S.loaded=true;render(true);processRec();
 (async()=>{if(!(window.claude&&window.claude.use))return;
  const[db,user]=await Promise.all([window.claude.use('db'),window.claude.use('user')]);
@@ -2272,7 +2372,7 @@ S.loaded=true;render(true);processRec();
  const timer=setTimeout(()=>{if(S.mode==='wait')toast('Tes données synchronisées ne répondent pas encore. Réessaie dans un instant.')},10000);
  col.onSnapshot(snap=>{if(!snap.metadata.fromCache)clearTimeout(timer);
   if(!S.col){S.col=col;S.mode='sync';S.items=new Map()}
-  S.items=new Map(snap.docs.map(d=>[d.id,Object.assign(clone(d.data()),{id:d.id})]));S.rev++;render();if(!snap.metadata.fromCache&&!S.recDone){S.recDone=true;processRec()}},
+  ingestAll(snap.docs.map(d=>Object.assign(clone(d.data()),{id:d.id})));S.rev++;render();if(!snap.metadata.fromCache&&!S.recDone){S.recDone=true;processRec()}},
   err=>{clearTimeout(timer);if(!S.col){S.mode='local';toast('Synchronisation indisponible : données gardées sur cet appareil')}else toast('Synchronisation interrompue. Recharge la page plus tard.');render()})})();
 }
 </script>
